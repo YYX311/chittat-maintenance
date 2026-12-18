@@ -1,0 +1,27 @@
+.field-study-card { background:#fff; border:1px solid #cbd4da; border-radius:8px; margin:0 0 14px; padding:14px; color:#202a31; }
+.field-study-card h2 { font-size:1rem; margin:0 0 6px; }
+.field-study-card h3 { font-size:.95rem; margin:8px 0 0; width:100%; }
+.field-study-card button { min-height:40px; padding:5px 12px; border:1px solid #aebbc4; border-radius:5px; background:#fff; color:#23333e; font:inherit; cursor:pointer; }
+.field-study-card button:disabled { opacity:.6; cursor:default; }
+.field-study-card button:focus-visible { outline:2px solid #9c492f; outline-offset:2px; }
+.field-study-hints { border-left:4px solid #a85a3d; }
+.field-study-hints ul { padding:0; margin:6px 0 0; list-style:none; }
+.field-study-hints li { display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid #e0e7eb; padding-top:5px; margin-top:5px; }
+.field-study-hints li button { flex-shrink:0; }
+.field-study-form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin-top:10px; }
+.field-study-form label { display:grid; gap:4px; flex:1 1 160px; }
+.field-study-form :is(input,select) { width:100%; min-height:40px; border:1px solid #aebbc4; border-radius:5px; background:#fff; color:inherit; padding:4px 8px; font:inherit; }
+.field-study-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.recovery-prompt{border-left:3px solid #a54d32!important}.recovery-ratings{display:flex;gap:8px;flex-wrap:wrap}.recovery-ratings button{min-width:44px;min-height:44px}.recovery-prompt h2{font-size:17px}
+.probe-check{border-left-color:#2f7d5b}
+.probe-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.field-study-card .probe-primary{background:#23333e;color:#fff;border-color:#23333e;font-weight:600}
+.probe-scale{border:0;margin:12px 0 0;padding:0;min-width:0}
+.probe-scale legend{font-weight:600;margin-bottom:8px;padding:0}
+.probe-scale [role=radiogroup]{display:flex;gap:4px}
+.probe-scale [role=radiogroup] button{flex:1 1 0;min-width:0;min-height:44px;padding:0;font-variant-numeric:tabular-nums}
+.probe-scale [role=radiogroup] button.is-on{background:#6b4fa0;border-color:#6b4fa0;color:#fff;font-weight:700}
+.probe-anchors{position:relative;height:16px;margin:4px 6% 0;font-size:12px;color:#5b6a73}
+.probe-anchors span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.probe-anchors span:first-child{transform:none;left:-6%!important}.probe-anchors span:last-child{transform:translateX(-100%);left:106%!important}
+.probe-note{font-size:12px;color:#5b6a73;margin:10px 0 0}

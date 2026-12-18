@@ -1,0 +1,15 @@
+.filter,.row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:18px}.filter label{display:flex;align-items:center;gap:8px}.filter input,.row select{font:inherit;color:inherit;padding:8px;border:1px solid #bfcede;border-radius:8px;background:white}.panel{margin-top:18px;background:white;border:1px solid #d5e3f0;border-radius:16px;padding:clamp(14px,3vw,32px);overflow-x:auto}.panel h2{margin:0}.panel p,.filter small,.row small{color:#50657b}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:24px 0}.metrics div{background:#f0f6fc;border-radius:10px;padding:14px}.metrics strong,.row small{display:block}.metrics strong{font-size:26px;margin-top:6px}.panel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.panel td,.panel th{padding:10px 4px;text-align:start;border-bottom:1px solid #dfebf3}.row{justify-content:space-between;padding:12px 0;border-bottom:1px solid #dfebf3}
+.metrics meter{display:block;width:100%;height:8px;margin-top:8px;accent-color:#3f719f}
+@media screen {
+ .filter{gap:16px;padding:18px 20px;background:var(--workspace-glass);border:1px solid var(--workspace-glass-edge);border-radius:14px}
+ .filter input,.row select{min-height:44px;border-color:var(--workspace-control-line);border-radius:10px}
+ .filter label{font-size:13px;color:var(--workspace-muted)}
+ .panel{border-color:var(--workspace-glass-edge);border-radius:18px;box-shadow:var(--workspace-glass-shadow)}
+ .panel h2{font-size:20px;font-weight:650;letter-spacing:-.015em}
+ .panel th{font-size:12px;color:var(--workspace-muted);font-weight:650;background:#f5f8fc;padding:12px}
+ .panel td{padding:14px 12px;border-bottom-color:#e9eef5}
+ .metrics{gap:14px}
+ .metrics div{background:#f5f8fc;border:1px solid #e7edf6;border-radius:12px;padding:18px}
+ .metrics strong{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+}
+@media screen and (max-width:600px){.filter{padding:14px;gap:12px}.filter label{flex-wrap:wrap}.panel td,.panel th{padding-inline:8px}.metrics div{padding:14px}}

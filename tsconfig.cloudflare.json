@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "plugins": [], "incremental": false },
+  "include": ["cloudflare/**/*.ts", "vite.config.ts"],
+  "exclude": ["node_modules"]
+}

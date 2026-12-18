@@ -1,0 +1,4 @@
+.screen{min-height:100svh;display:grid;place-items:center;padding:24px;background:#eaf2fc;color:#172b46;font:16px/1.6 system-ui,sans-serif}
+.card{width:min(100%,420px);box-sizing:border-box;padding:32px;border-radius:20px;background:white;border:1px solid #d9e5f3;box-shadow:0 2px 8px rgb(37 77 132 /7%)}
+.card h1{margin:0;font-size:24px}.card p{margin:16px 0 24px;color:#495f7c}
+.button{display:inline-block;padding:10px 18px;border-radius:10px;background:#225da5;color:white;text-decoration:none;font-weight:600}.button:focus-visible{outline:3px solid #6985a9;outline-offset:3px}

@@ -1,0 +1,39 @@
+dialog.ct-sheet {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(416px,calc(100vw - 32px));
+  max-height:calc(100dvh - 42px);padding:24px;border:0;border-radius:22px;
+  font: 15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang HK","Microsoft JhengHei",sans-serif;
+  color:#172e4b;background:#fff;box-shadow:0 12px 52px #102f5224;text-align:left
+}
+.ct-sheet::backdrop {background:rgb(12 31 56 / 34%);backdrop-filter:blur(3px)}
+.ct-sheet h2 {margin:0;font-size:21px;line-height:1.4;letter-spacing:-.02em}
+.ct-sheet p {color:#4e627b;margin:9px 0 24px;line-height:1.75}
+.ct-sheet footer,.ct-guide-top,.ct-progress,.ct-journey {display:flex;align-items:center;gap:10px}
+.ct-sheet button {background:#edf2fa;border:0;border-radius:12px;font:inherit;font-weight:600;color:#174775;min-height:44px;cursor:pointer}
+.ct-sheet footer button {flex:1;padding:9px}
+.ct-sheet button.ct-next {background:#0668d7;color:white}
+.ct-sheet button:active {opacity:.8}
+.ct-sheet button:focus-visible {outline:3px solid #6099df;outline-offset:2px}
+.ct-guide-top {justify-content:space-between;color:#4e627b;font-size:13px;margin-top:-10px}
+.ct-guide-top button {background:none;color:#1363bd;padding:0 4px;min-width:44px}
+.ct-progress {gap:5px}
+.ct-progress span {height:4px;flex:1;border-radius:4px;background:#e4ecf6}
+.ct-progress [data-done=true] {background:#1676de}
+.ct-journey {justify-content:center;text-align:center;color:#215384;background:#f1f6fd;border-radius:14px;margin:22px 0;padding:22px 10px;font-size:14px}
+.ct-journey strong {color:#0055ae}
+.ct-journey span[aria-hidden] {font-size:20px;color:#6284a6}
+.ux .install-help {max-width:640px;margin-block:14px}
+.ux .install-help summary {cursor:pointer;font-weight:600;min-height:44px;padding-block:10px}
+.ux .install-platform {display:flex;gap:5px;padding:4px;border-radius:12px;background:#edf2f9;width:fit-content;max-width:100%}
+.ux .install-platform button {border:0;padding:6px 13px;min-height:42px;background:transparent;border-radius:9px;color:#48607c;font:inherit;cursor:pointer}
+.ux .install-platform [aria-pressed=true] {background:#fff;box-shadow:0 1px 4px #3454771f;color:#075bb9;font-weight:600}
+.ux .install-steps {padding:0;margin:12px 0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ux .install-steps li {display:grid;align-content:start;gap:10px;font-size:14px;line-height:1.6}
+.ux .install-steps figure {margin:0;display:flex;justify-content:center;align-items:center;background:#f2f7fe;border-radius:13px;height:82px;color:#0062ce}
+.ux .install-steps figure b {background:white;border-radius:10px;padding:6px 10px;box-shadow:0 1px 5px #2148651c;display:flex;align-items:center;gap:6px}
+.ux .install-steps figure svg {width:26px;height:26px}
+@media(max-width:610px){
+  .ux .install-steps {grid-template-columns:1fr}
+  .ux .install-steps li {grid-template-columns:82px 1fr;align-items:center}
+  .ux .install-steps figure {height:65px}
+  .ux .install-platform button {padding:5px 8px;font-size:13px}
+}

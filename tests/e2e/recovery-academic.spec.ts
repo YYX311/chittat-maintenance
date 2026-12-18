@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+test('academic preview keeps the paired summary, filtered rows and local trial consistent', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(resolve('docs/recovery-study-academic.html')).href);
+  const summary = page.locator('#readout');
+  await expect(summary).toContainText('7 位有配對歷時');
+  await expect(summary).toContainText('縮短 14.0 秒');
+  await expect(page.locator('#sample-result')).toBeHidden();
+  const filters = page.getByRole('group', { name: '記錄篩選' });
+  await filters.getByRole('button', { name: 'A · 普通提示' }).click();
+  await expect(page.locator('#rows tr')).toHaveCount(8);
+  await expect(summary).toContainText('7 位有配對歷時');
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下載示例 CSV' }).click();
+  const csv = await readFile(await (await downloadEvent).path(), 'utf8');
+  expect(csv.split('\r\n')).toHaveLength(9);
+  expect(csv).not.toContain(',"B",');
+
+  await page.getByRole('button', { name: '試用員工介面' }).click();
+  const dialog = page.getByRole('dialog', { name: '員工介面試用' });
+  const next = dialog.getByRole('button', { name: '繼續', exact: true });
+  const phone = dialog.getByLabel('聯絡電話');
+  await next.click();
+  await dialog.getByRole('button', { name: '前往補填' }).click();
+  await expect(phone).toBeFocused();
+  await phone.fill('12345678');
+  await next.click();
+  await dialog.getByRole('button', { name: '有點不便', exact: true }).click();
+  await dialog.getByRole('button', { name: '提交評分' }).click();
+  await expect(dialog.locator('#done')).toContainText(/提示出現至補填通過：\d+\.\d 秒。已選 2 分/);
+  await dialog.getByRole('button', { name: 'A · 普通提示' }).click();
+  await phone.fill('12345678');
+  await next.click();
+  await expect(dialog.getByRole('button', { name: '提交評分' })).toBeDisabled();
+  await dialog.getByRole('button', { name: '略過', exact: true }).click();
+  await expect(dialog.locator('#done')).toContainText('這次未觸發提示。已略過評分。');
+  await dialog.getByRole('button', { name: '關閉' }).click();
+
+  await page.getByText('樣本量估算（兩個獨立組）', { exact: true }).click();
+  const calculate = page.getByRole('button', { name: '計算樣本量' });
+  await calculate.click();
+  await expect(page.locator('#sample-result')).toContainText('25');
+  await page.getByLabel('統計檢定力 (1-β)').selectOption('0.95');
+  await calculate.click();
+  await expect(page.locator('#sample-result')).toContainText('41');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});

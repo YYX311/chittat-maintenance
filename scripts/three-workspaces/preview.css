@@ -1,0 +1,45 @@
+body { margin: 0; background: var(--workspace-background); }
+.preview-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+  min-height: 56px;
+  padding: 6px clamp(12px, 3vw, 36px);
+  border-bottom: 1px solid var(--workspace-glass-edge);
+  background: #fff;
+  color: var(--workspace-ink);
+  font-family: var(--workspace-font);
+}
+.preview-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.preview-note span { color: var(--workspace-muted); font-size: 12px; }
+.preview-toolbar nav { display: flex; gap: 4px; }
+.preview-toolbar button {
+  border: 0;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--workspace-muted);
+  background: transparent;
+  font: 600 13px var(--workspace-font);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.preview-toolbar button[aria-current="page"] {
+  background: var(--workspace-selected);
+  color: var(--workspace-action);
+}
+.preview-app .ux-office { height: calc(100dvh - 56px); }
+.preview-app .ux-worker { --preview-toolbar-offset: 56px; }
+.preview-app .ux-worker .ux-top { top: var(--preview-toolbar-offset); }
+@media (max-width: 680px) {
+  .preview-toolbar { flex-wrap: wrap; gap: 3px; padding-block: 5px; }
+  .preview-toolbar nav { flex-basis: 100%; }
+  .preview-toolbar button { flex: 1; }
+  .preview-app .ux-office { height: calc(100dvh - 80px); }
+  .preview-app .ux-worker { --preview-toolbar-offset: 80px; }
+}

@@ -1,0 +1,96 @@
+/* Shared application colors, typography, and control dimensions. */
+
+:root {
+  /* Surfaces */
+  --ds-bg-canvas: #F4F6FA;
+  --ds-bg-surface: #FFFFFF;
+  --ds-bg-subtle: #EDF2F9;
+
+  /* Borders */
+  --ds-border: #D9E2EF;
+  --ds-border-strong: #A8BBD4;
+
+  /* Interactive color */
+  --ds-primary: #2456A6;
+  --ds-primary-hover: #174284;
+  --ds-primary-tint: #E5EFFD;
+  --ds-v2-focus: #1E40AF;
+  --ds-v2-return-focus: #DC2626;
+  --ds-v2-canvas: #F8FAFC;
+  --ds-v2-border: #E2E8F0;
+
+  /* Semantic Tokens (Restrained) */
+  --ds-success: #24577D;
+  --ds-success-bg: #E5F0FA;
+  --ds-warning: #88540F;
+  --ds-warning-bg: #FCF1DA;
+  --ds-danger: #9D2F32;
+  --ds-danger-bg: #FAEDEC;
+
+  /* Typography Colors */
+  --ds-text-body: #18263C;
+  --ds-text-muted: #4C6078;
+
+  /* Strict 4-Step Typography Scale */
+  --ds-text-xl: 20px;
+  --ds-text-md: 15px;
+  --ds-text-sm: 14px;
+  --ds-text-xs: 12px;
+
+  /* Font Stacks */
+  --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Radius Scale */
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 10px;
+
+  /* Elevation (zero shadows on normal cards; subtle elevation for popovers/modals only) */
+  --ds-shadow-none: none;
+  --ds-shadow-popover: 0 8px 24px rgba(25, 46, 77, 0.10);
+
+  /* Focus Ring */
+  --ds-focus-ring: 0 0 0 2px rgba(36, 86, 166, 0.25);
+}
+
+/* Global Precision Utilities */
+.ds-tabular-nums,
+table,
+th,
+td,
+code,
+[data-tabular="true"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 1px;
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* Shared chrome for the maintenance and research workspaces. */
+:root {
+  --product-font: "PingFang HK", "Noto Sans CJK HK", "Microsoft JhengHei UI",
+    "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  --product-control-radius: 4px;
+  --product-control-size: 3rem;
+  --product-banner: #F9FBFF;
+  --product-rail: #192E4D;
+  --product-rail-ink: #F2F6FD;
+  --product-rail-hover: #2B4770;
+  --product-ink: #203A61;
+}

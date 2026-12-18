@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>補填體驗研究 · 高陞</title>
+  <style>
+    :root { color-scheme: light; --ink: #243238; --muted: #53686e; --line: #d8e0e2; --paper: #fff; --bg: #f3f5f5; --a: #58727b; --b: #a9482b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 system-ui, "Microsoft JhengHei", sans-serif; }
+    main { max-width: 1120px; margin: auto; padding: 32px 24px 60px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(25px, 4vw, 32px); }
+    h2 { font-size: 22px; }
+    h3 { font-size: 16px; }
+    small, .muted { color: var(--muted); }
+    .eyebrow { color: var(--muted); font-size: 13px; }
+    .row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .notice, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+    .notice { margin: 20px 0; padding: 12px 16px; }
+    .card { padding: 18px; }
+    #filters { justify-content: flex-start; align-items: end; margin: 20px 0; }
+    label { display: block; font-size: 13px; }
+    input, button, .button { font: inherit; min-height: 44px; border: 1px solid #a5b4b8; border-radius: 6px; }
+    input { display: block; padding: 8px; background: white; color: inherit; }
+    button, .button { display: inline-flex; align-items: center; justify-content: center; padding: 7px 13px; color: var(--ink); background: white; cursor: pointer; text-decoration: none; }
+    button.primary, button[aria-pressed="true"] { background: #28383f; color: white; border-color: #28383f; }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 3px solid #bf6200; outline-offset: 3px; }
+    .toolbar { margin: 18px 0 12px; }
+    .group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .flow, .charts { display: grid; gap: 12px; }
+    .flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0; }
+    .flow strong { display: block; font-size: 28px; }
+    .bar { margin: 16px 0; }
+    .track { height: 8px; background: #edf2f3; border-radius: 8px; margin: 6px 0; }
+    .track span { display: block; height: 100%; border-radius: inherit; }
+    .readout { background: #eaf0f2; border-left: 3px solid var(--a); margin: 20px 0; padding: 14px 18px; }
+    .readout p, .card > p { margin-top: 6px; }
+    .quality { display: flex; gap: 8px 20px; flex-wrap: wrap; }
+    .table-box { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; min-width: 590px; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e0e6e8; text-align: left; padding: 10px; }
+    #paired { margin-bottom: 20px; }
+    .pair { display: grid; grid-template-columns: 110px 1fr 150px; align-items: center; gap: 12px; margin: 12px 0; }
+    .pair-track { position: relative; height: 20px; margin: 0 8px; }
+    .pair-line, .dot { position: absolute; top: 50%; }
+    .pair-line { height: 2px; background: #a8b9bd; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); }
+    footer { margin: 16px 0; font-size: 13px; }
+    dialog { width: min(540px, calc(100% - 28px)); max-height: 90vh; border: 1px solid var(--line); border-radius: 12px; padding: 22px; color: inherit; }
+    dialog::backdrop { background: #14252c80; }
+    dialog p, dialog label, dialog .group { margin: 12px 0; }
+    dialog input { width: 100%; }
+    fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; }
+    #hint { padding: 14px; margin: 10px 0; background: #fff8f4; border-left: 3px solid var(--b); }
+    @media (max-width: 740px) { main { padding: 20px 14px 40px; } .flow { grid-template-columns: 1fr 1fr; } .charts { grid-template-columns: 1fr; } .pair { grid-template-columns: 1fr; } }
+    @media print { .no-print, dialog { display: none; } main { padding: 0; } .card, .readout { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<main>
+  <header class="row">
+    <div><p class="eyebrow">高陞 · 研究工作台 / 分析</p><h1>補填體驗研究</h1></div>
+    <a class="button" href="補填體驗研究-設計與流程.md">設計與流程</a>
+  </header>
+  <p class="notice"><strong>離線展示 · 虛構資料</strong>　圖表和 CSV 使用示例記錄。試用中的填寫和評分只在彈窗內使用。</p>
+  <form id="filters" class="row card no-print" aria-label="研究日期範圍">
+    <label>開始日期<input id="from" type="date" required></label>
+    <label>結束日期<input id="to" type="date" required></label>
+    <button type="submit" class="primary">套用日期</button>
+    <button type="button" id="reset-range">顯示全部示例</button>
+  </form>
+  <section class="row">
+    <div><h2>一次補填，看清提示有沒有幫上忙</h2><p class="muted">具體解釋能否縮短補填時間，同時減輕煩躁？</p></div>
+    <button type="button" id="open-demo" class="primary no-print">試用員工介面</button>
+  </section>
+  <div class="toolbar row">
+    <div class="group" role="group" aria-label="採集端口">
+      <button type="button" data-role="worker" aria-pressed="true">維修人員</button>
+      <button type="button" data-role="office" aria-pressed="false">維修部</button>
+    </div>
+    <small id="scope" role="status"></small>
+  </div>
+  <section class="flow" id="flow" aria-label="補填採集流程"></section>
+  <section class="charts" id="charts" aria-label="補填效果比較"></section>
+  <section class="readout" aria-labelledby="readout-title">
+    <h3 id="readout-title">目前可以說甚麼</h3>
+    <p id="readout"></p>
+    <div class="quality" id="quality"></div>
+  </section>
+  <section class="card" id="paired" hidden aria-label="同一個人的變化"></section>
+  <section class="card" aria-labelledby="rows-title">
+    <div class="row"><h3 id="rows-title">原始記錄預覽</h3><button id="download" type="button" class="no-print">下載示例 CSV</button></div>
+    <p class="muted">一列是一回補填。人員代號可用來配對同一人。</p>
+    <div class="table-box" tabindex="0" role="region" aria-label="補填記錄表格">
+      <table><thead><tr><th scope="col">日期</th><th scope="col">人員代號</th><th scope="col">提示</th><th scope="col">結果</th><th scope="col">總歷時</th><th scope="col">畫面活動</th><th scope="col">煩躁評分</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+  <footer class="muted">正式工作台沿用試行排程。A 是普通提示，B 是具體解釋。煩躁來自本人選填，畫面活動時間是介面內的估計值。</footer>
+</main>
+<dialog id="demo" aria-labelledby="demo-title">
+  <div class="row"><h2 id="demo-title">員工介面試用</h2><form method="dialog"><button type="submit">關閉</button></form></div>
+  <p class="muted">選一種提示。先留空聯絡電話，按「繼續」。看到提示後，輸入測試號碼 12345678。</p>
+  <div class="group" role="group" aria-label="提示版本">
+    <button type="button" data-variant="A" aria-pressed="false">A · 普通提示</button>
+    <button type="button" data-variant="B" aria-pressed="true">B · 具體解釋</button>
+  </div>
+  <form id="try-form">
+    <label>聯絡電話<input id="phone" inputmode="tel" autocomplete="off"></label>
+    <div id="hint" hidden><strong id="hint-text" role="status"></strong><div id="hint-detail" hidden><p>辦公室需要用它聯絡客戶。已填內容會保留。</p><button id="go-field" type="button">前往補填</button></div></div>
+    <button type="submit" class="primary">繼續</button>
+  </form>
+  <fieldset id="rate" hidden>
+    <legend>剛才補填這一步，讓你有多煩躁？</legend>
+    <p class="muted">1 完全不煩躁 · 7 非常煩躁</p>
+    <div id="score-buttons" class="group"></div>
+  </fieldset>
+  <p id="done" role="status" hidden></p>
+</dialog>
+<script>
+  'use strict';
+  // Fictional, local-only rows. A null duration or score represents missing data.
+  const example = [
+    { date: '2026-11-02', role: 'worker', person: 'W-01', variant: 'A', focused: true, seconds: 28, active: 22, score: 4, submitted: true },
+    { date: '2026-11-03', role: 'worker', person: 'W-02', variant: 'A', focused: true, seconds: 20, active: 16, score: 3, submitted: true },
+    { date: '2026-11-04', role: 'worker', person: 'W-03', variant: 'A', focused: false, seconds: null, active: null, score: null, left: true, offline: true },
+    { date: '2026-11-09', role: 'worker', person: 'W-01', variant: 'B', focused: true, seconds: 14, active: 12, score: 2, submitted: true },
+    { date: '2026-11-11', role: 'worker', person: 'W-02', variant: 'B', focused: true, seconds: 16, active: 13, score: null, skipped: true },
+    { date: '2026-11-03', role: 'office', person: 'O-01', variant: 'A', focused: true, seconds: 18, active: 14, score: 3, submitted: true },
+    { date: '2026-11-10', role: 'office', person: 'O-01', variant: 'B', focused: true, seconds: 12, active: 10, score: 2, submitted: true },
+    { date: '2026-11-12', role: 'office', person: 'O-02', variant: 'B', focused: true, seconds: null, active: null, score: null }
+  ];
+  const byId = id => document.getElementById(id);
+  const from = byId('from'), to = byId('to');
+  const labels = { A: 'A · 普通提示', B: 'B · 具體解釋' };
+  const colors = { A: 'var(--a)', B: 'var(--b)' };
+  const roles = document.querySelectorAll('[data-role]');
+  const variants = document.querySelectorAll('[data-variant]');
+  const corrected = row => row.seconds !== null;
+  const result = row => row.submitted ? '已提交' : corrected(row) ? '已補好' : row.left ? '已離開' : '未完成';
+  const scoreText = row => row.score ?? (row.skipped ? '已略過' : '未回報');
+  const duration = value => value === null ? '—' : `${value} 秒`;
+  let role = 'worker', selection = [], variant = 'B';
+  let range;
+
+  function median(values) {
+    const items = values.filter(value => value !== null).sort((a, b) => a - b);
+    if (!items.length) return null;
+    return (items[Math.floor((items.length - 1) / 2)] + items[Math.floor(items.length / 2)]) / 2;
+  }
+
+  function render() {
+    selection = example.filter(row => row.role === role && row.date >= range.from && row.date <= range.to)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const summaries = Object.keys(labels).map(key => {
+      const cohort = selection.filter(row => row.variant === key);
+      return { key, total: cohort.length, completed: cohort.filter(corrected).length,
+        rated: cohort.filter(row => row.score !== null).length,
+        time: median(cohort.map(row => row.seconds)), frustration: median(cohort.map(row => row.score)) };
+    });
+    byId('scope').textContent = `聯絡電話校驗 · ${range.from} 至 ${range.to} · ${selection.length} 筆示例`;
+    const steps = [
+      ['提示出現', selection.length, '從提示顯示開始計時'],
+      ['定位欄位', selection.filter(row => row.focused).length, '記錄電話欄位取得焦點'],
+      ['補填通過', selection.filter(corrected).length, '通過電話校驗'],
+      ['提交成功', selection.filter(row => row.submitted).length, '正式版核對伺服器記錄']
+    ];
+    byId('flow').innerHTML = steps.map(([name, count, caption]) =>
+      `<article class="card"><h3>${name}</h3><strong>${count}</strong><small>${caption}</small></article>`).join('');
+    const charts = [
+      { name: '補填更快了嗎？', unit: '秒 · 中位數', max: Math.max(1, ...summaries.map(s => s.time ?? 0)), value: s => s.time, caption: s => `${s.completed} 次完整補填` },
+      { name: '本人更少煩躁嗎？', unit: '分 · 中位數，1–7', max: 7, value: s => s.frustration, caption: s => `${s.rated} 份評分` },
+      { name: '補填有完成嗎？', unit: '完成 / 提示次數', max: 100, value: s => s.total ? 100 * s.completed / s.total : null,
+        display: s => `${s.completed} / ${s.total}`, caption: s => `${s.total - s.completed} 次未完成` }
+    ];
+    byId('charts').innerHTML = charts.map(chart => `<article class="card"><h3>${chart.name}</h3><small>${chart.unit}</small>${summaries.map(s => {
+      const value = chart.value(s);
+      const display = value === null ? '尚無資料' : chart.display ? chart.display(s) : value.toFixed(1);
+      return `<div class="bar"><div class="row"><span>${labels[s.key]}</span><strong>${display}</strong></div>
+        <div class="track" aria-hidden="true"><span style="width:${(value ?? 0) / chart.max * 100}%;background:${colors[s.key]}"></span></div>
+        <small>${chart.caption(s)}</small></div>`;
+    }).join('')}</article>`).join('');
+    const pairs = [...new Set(selection.map(row => row.person))].map(person => ({ person,
+      times: ['A', 'B'].map(key => median(selection.filter(row => row.person === person && row.variant === key).map(row => row.seconds)))
+    })).filter(pair => pair.times.every(value => value !== null));
+    const paired = byId('paired');
+    const limit = Math.max(1, ...pairs.flatMap(pair => pair.times));
+    paired.hidden = !pairs.length;
+    paired.innerHTML = `<h3>同一個人的變化</h3><p class="muted">每個點是一種提示下的個人中位時間。</p>${pairs.map(({person, times: [a, b]}) => {
+      const left = a / limit * 100, right = b / limit * 100;
+      return `<div class="pair"><strong>${person}</strong><div class="pair-track" aria-hidden="true">
+        <span class="pair-line" style="left:${Math.min(left, right)}%;width:${Math.abs(right - left)}%"></span>
+        <span class="dot" style="left:${left}%;background:var(--a)"></span><span class="dot" style="left:${right}%;background:var(--b)"></span>
+        </div><span>A ${duration(a)} → B ${duration(b)}</span></div>`;
+    }).join('')}`;
+    byId('readout').textContent = !selection.length ? '這個日期範圍沒有示例記錄。' : summaries.every(s => s.completed > 0)
+      ? `示例內有 ${pairs.length} 人完成兩種提示下的補填。正式試行需結合樣本數與任務難度解讀。`
+      : '這個範圍內，至少有一種提示缺少完整補填記錄。';
+    byId('quality').innerHTML = [
+      ['未完成', row => !corrected(row) && !row.left], ['中途離開', row => row.left],
+      ['曾斷網', row => row.offline], ['收到評分', row => row.score !== null]
+    ].map(([name, predicate]) => `<span>${name} <strong>${selection.filter(predicate).length}</strong></span>`).join('');
+    byId('rows').innerHTML = selection.length ? selection.map(row =>
+      `<tr><td>${row.date}</td><td>${row.person}</td><td>${labels[row.variant]}</td><td>${result(row)}</td>
+      <td>${duration(row.seconds)}</td><td>${duration(row.active)}</td><td>${scoreText(row)}</td></tr>`).join('')
+      : '<tr><td colspan="7">此範圍沒有記錄。</td></tr>';
+    byId('download').disabled = !selection.length;
+  }
+
+  function resetRange() {
+    from.value = '2026-11-02';
+    to.value = '2026-11-12';
+    to.setCustomValidity('');
+    range = { from: from.value, to: to.value };
+    render();
+  }
+  [from, to].forEach(field => field.addEventListener('input', () => to.setCustomValidity('')));
+  byId('filters').addEventListener('submit', event => {
+    event.preventDefault();
+    if (from.value > to.value) {
+      to.setCustomValidity('結束日期須等於或晚於開始日期。');
+      to.reportValidity();
+      return;
+    }
+    range = { from: from.value, to: to.value };
+    render();
+  });
+  byId('reset-range').addEventListener('click', resetRange);
+  roles.forEach(button => button.addEventListener('click', () => {
+    role = button.dataset.role;
+    roles.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    render();
+  }));
+  byId('download').addEventListener('click', () => {
+    const rows = [['示例日期', '角色', '人員代號', '提示', '結果', '總歷時秒', '畫面活動秒', '煩躁評分', '略過評分'],
+      ...selection.map(row => [row.date, row.role, row.person, row.variant, result(row), row.seconds, row.active, row.score, Boolean(row.skipped)])];
+    const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = '補填體驗-虛構示例.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
+  const demo = byId('demo'), phone = byId('phone');
+  function resetDemo() {
+    phone.value = '';
+    phone.removeAttribute('aria-invalid');
+    byId('hint').hidden = true;
+    byId('try-form').hidden = false;
+    byId('rate').hidden = true;
+    byId('done').hidden = true;
+  }
+  byId('open-demo').addEventListener('click', () => { resetDemo(); demo.showModal(); });
+  demo.addEventListener('close', resetDemo);
+  variants.forEach(button => button.addEventListener('click', () => {
+    variant = button.dataset.variant;
+    variants.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    resetDemo();
+  }));
+  byId('go-field').addEventListener('click', () => phone.focus());
+  byId('try-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!/^\+?[0-9 ()-]{7,24}$/.test(phone.value.trim())) {
+      byId('hint').hidden = false;
+      byId('hint-text').textContent = variant === 'A' ? '資料有待核對，請檢查。' : '請補填有效的聯絡電話。';
+      byId('hint-detail').hidden = variant === 'A';
+      if (variant === 'B') phone.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    phone.value = '';
+    byId('try-form').hidden = true;
+    byId('rate').hidden = false;
+    byId('score-buttons').firstElementChild.focus();
+  });
+  for (const score of [1, 2, 3, 4, 5, 6, 7, null]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = score ?? '略過';
+    button.addEventListener('click', () => {
+      byId('rate').hidden = true;
+      const done = byId('done');
+      done.hidden = false;
+      done.textContent = score === null ? '已略過評分。試用完成。' : `已選 ${score} 分。試用完成。`;
+      demo.querySelector('[method="dialog"] button').focus();
+    });
+    byId('score-buttons').append(button);
+  }
+  resetRange();
+</script>
+</body>
+</html>

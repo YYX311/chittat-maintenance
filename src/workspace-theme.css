@@ -1,0 +1,64 @@
+:root {
+  --workspace-ink: var(--ds-text-body, #0F172A);
+  --workspace-muted: var(--ds-text-muted, #64748B);
+  --workspace-canvas: var(--ds-bg-surface, #FFFFFF);
+  --workspace-background: var(--ds-bg-canvas, #F8FAFC);
+  --workspace-surface: var(--ds-bg-subtle, #F1F5F9);
+  --workspace-line: var(--ds-border, #E2E8F0);
+  --workspace-control-line: var(--ds-border-strong, #CBD5E1);
+  --workspace-focus: var(--ds-primary, #1E40AF);
+  --workspace-selected: var(--ds-primary-tint, #EFF6FF);
+  --workspace-control: var(--ds-bg-surface, #FFFFFF);
+  --workspace-hover: var(--ds-bg-subtle);
+  --workspace-action: var(--ds-primary, #1E40AF);
+  --workspace-action-ink: #FFFFFF;
+  --workspace-avatar: var(--ds-bg-subtle, #F1F5F9);
+  --workspace-avatar-line: var(--ds-border-strong, #CBD5E1);
+  --workspace-warning-ink: var(--ds-danger, #B91C1C);
+  --workspace-warning-line: #FCA5A5;
+  --workspace-warning-soft: var(--ds-danger-bg, #FEF2F2);
+  --workspace-card-radius: var(--ds-radius-lg, 10px);
+  --workspace-control-radius: var(--ds-radius-md, 8px);
+  --workspace-width: 1160px;
+  --workspace-font: var(--ds-font-sans, Inter, -apple-system, BlinkMacSystemFont, system-ui, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif);
+  --workspace-scene: var(--ds-bg-canvas, #F8FAFC);
+  --workspace-glass: var(--ds-bg-surface, #FFFFFF);
+  --workspace-card-glass: var(--ds-bg-surface, #FFFFFF);
+  --workspace-glass-edge: var(--ds-border, #E2E8F0);
+  --workspace-glass-shadow: var(--ds-shadow-none, none);
+  --workspace-glass-filter: none;
+  --workspace-chip-filter: none;
+  --workspace-panel-filter: none;
+  --workspace-sheen: none;
+}
+
+:root:where([data-workspace-appearance="blue"]) {
+  --workspace-ink: var(--ds-text-body, #0F172A);
+  --workspace-muted: var(--ds-text-muted, #64748B);
+  --workspace-canvas: var(--ds-bg-surface, #FFFFFF);
+  --workspace-background: var(--ds-bg-canvas, #F8FAFC);
+  --workspace-surface: var(--ds-bg-subtle, #F1F5F9);
+  --workspace-line: var(--ds-border, #E2E8F0);
+  --workspace-control-line: var(--ds-border-strong, #CBD5E1);
+  --workspace-focus: var(--ds-primary, #1E40AF);
+  --workspace-selected: var(--ds-primary-tint, #EFF6FF);
+  --workspace-hover: var(--ds-bg-subtle);
+  --workspace-action: var(--ds-primary, #1E40AF);
+  --workspace-avatar: var(--ds-primary-tint, #EFF6FF);
+  --workspace-avatar-line: var(--ds-border-strong);
+  --workspace-scene: var(--ds-bg-canvas, #F8FAFC);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --workspace-scene: var(--workspace-background);
+    --workspace-glass: var(--workspace-canvas);
+    --workspace-card-glass: var(--workspace-canvas);
+    --workspace-control: var(--workspace-canvas);
+    --workspace-glass-edge: var(--workspace-line);
+    --workspace-glass-filter: none;
+    --workspace-chip-filter: none;
+    --workspace-panel-filter: none;
+    --workspace-glass-shadow: none;
+  }
+}

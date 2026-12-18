@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chittat-maintenance-test",
+  "compatibility_date": "2026-09-21",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "main": "cloudflare/worker.ts",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "CLOUDFLARE_WORKER": "1", "DATABASE_POOL_MAX": "1", "ROSTER_ONLY": "1" },
+  "ai": { "binding": "AI" },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  "triggers": {
+    "crons": ["0 1 * * 1-6"]
+  },
+  "assets": {
+    "directory": "dist/client",
+    "not_found_handling": "none",
+    "binding": "ASSETS"
+  },
+  "env": {
+    "r2": {
+      "vars": { "CLOUDFLARE_WORKER": "1", "DATABASE_POOL_MAX": "1", "OBJECT_STORAGE_MODE": "r2" },
+      "ai": { "binding": "AI" },
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+      "r2_buckets": [{ "binding": "PRIVATE_ASSETS", "bucket_name": "chittat-maintenance-private" }]
+    }
+  }
+}

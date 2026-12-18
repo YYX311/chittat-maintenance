@@ -1,0 +1,23 @@
+.empty { padding: 14px 0; }
+.filter { max-width: 230px; }
+.phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.phase { padding: 16px; background: #f7f9f9; border: 1px solid #d8e0e2; border-radius: 8px; }
+.phase h3, .phase p { margin: 0 0 8px; }
+.metric { font-weight: 700; font-size: 22px; }
+.track { height: 7px; border-radius: 5px; overflow: hidden; background: #e4eaed; }
+.track span { display: block; height: 100%; background: #526f79; }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.counts div { display: flex; justify-content: space-between; gap: 8px; }
+.counts dd { margin: 0; font-weight: 650; }
+.cases { list-style: none; padding: 0; }
+.table { overflow-x: auto; }
+.table th, .table td { white-space: nowrap; }
+.cases li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; border-bottom: 1px solid #e0e6e8; }
+.cases span { display: block; color: #53686e; font-size: 13px; }
+.cases strong { overflow-wrap: anywhere; }
+.cases button { flex-shrink: 0; }
+@media(max-width:650px) {
+  .phases { grid-template-columns: 1fr; }
+  .table th, .table td { white-space: normal; padding: 7px 5px; font-size: 12px; }
+  .cases li { align-items: flex-start; flex-direction: column; }
+}

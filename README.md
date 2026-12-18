@@ -1,22 +1,64 @@
 # 高陞機電維修系統
 
-2026-12-18 更新 · 源碼版本 `a317659`
+公开协作源码基于脱敏版本 `a317659`。参阅[研究采样说明](docs/research-sampling.md)。定时快照仅保留为 [配置示例](docs/research-snapshot.yml.example)。请勿提交员工资料、密钥或生产数据。
 
-[下載三端公開源碼包](./chittat-maintenance-2026-12-18-a317659.zip) · [SHA-256 校驗檔](./chittat-maintenance-2026-12-18-a317659.zip.sha256) · [研究取樣方法與欄位說明](./research-sampling.md)
+面向維修人員及維修部的响应式 Web 系统。首版覆盖现场提交、维修部覆核与退回、12 栏 INDEX、报价及发票版本，以及受权限保护的照片和正式 PDF。
 
-## 本次更新
+## 本地运行
 
-- 日常監測預設香港時間今天，支援近 7 天、近 30 天及自選日曆區間。
-- 研究實驗室可獨立開始與結束取樣，時間表保留每次鎖定的結果。
-- 首次退回率只計取樣期間內新建、首次提交且已覆核的維修人員工單。測試、補交、跨期、撤回和待覆核記錄分別列出。
-- 有效工單可按操作、靜置、背景時間及提交後自評配對。結束後可下載 CSV 與篩選記錄 JSON。這些記錄只支持描述與關聯分析。
+需要 Node.js 24 和 PostgreSQL 16 或以上版本。
 
-## 源碼與部署
+```powershell
+Copy-Item .env.example .env.local
+npm ci
+$env:DATABASE_URL = "postgres://maintenance:password@localhost:5432/maintenance"
+npm run db:migrate
+npm run dev
+```
 
-包含維修人員、維修部與研究工作台的前端、後端、資料庫遷移及測試。使用 Node.js 24，先閱讀 `PUBLIC-RELEASE.md`、`README.md` 和 `DEPLOYMENT.md`。請使用自己的資料庫、Hyperdrive 綁定、推送金鑰及服務環境設定。執行打包測試前，請將解壓後的檔案初始化為本地 Git 倉庫並完成首次提交。
+在 `.env.local` 中生成一个至少 32 字符的 `BETTER_AUTH_SECRET`。本地开发默认将私人附件写入 `.data/assets`；生产环境必须使用 S3 兼容的私人对象存储。
 
-這份公開快照已替換測試中的實際帳戶及部署識別碼，省略內部名冊初始化工具、相關測試、舊設計示例、內部部署紀錄與灰度交付資料。未附生產環境變數、員工名冊、業務資料庫或上傳附件。請勿將營運資料提交至公開倉庫。
+## 建立员工账号
 
-## 驗證
+系统不开放自行注册。管理员在部署环境中运行以下命令预先开通员工；命令会以隐藏输入方式读取密码。
 
-應用版本通過 224 項自動測試和 4 項瀏覽器測試。公開源碼包解壓後另通過 223 項自動測試。GitHub 歸檔提交與應用源碼提交各有獨立版本號。
+```powershell
+npm run staff:provision -- --phone +85291234567 --name "維修員" --staff-code W001 --role worker
+npm run staff:provision -- --phone +85292345678 --name "維修部" --staff-code O001 --role office
+```
+
+角色可用 `worker`、`office` 或 `manager`。维修人员只能访问自己创建的任务；维修部可覆核、定价和签发；经理另外可查看员工清单。
+
+## 同时验收两个角色
+
+同一浏览器的普通窗口会共享登录 Cookie，所以两个普通标签页不能保持不同身份。需要同时查看维修人员与维修部的信息流转时，用一个普通窗口和一个无痕／InPrivate 窗口打开同一个地址：
+
+- 普通窗口：<http://localhost:3000>，登录维修部账号
+- 无痕／InPrivate 窗口：<http://localhost:3000>，登录维修人员账号
+
+两个窗口拥有独立的 Cookie，可以同时刷新并观察任务提交、覆核、退回和重提。正式使用时，每名员工在自己的设备或浏览器中登录。
+
+## 验证
+
+```powershell
+npm test
+npm run typecheck
+npm run build
+npm audit
+```
+
+生产配置、容器启动、备份恢复及验收步骤见 [DEPLOYMENT.md](./DEPLOYMENT.md)。技术决策与首版边界见 [TECH_STACK_PROPOSAL.md](./TECH_STACK_PROPOSAL.md)。
+
+### 員工帳戶管理
+
+套用資料庫遷移後，由有資料庫權限的維護人員建立獨立員工管理員。以下手機號碼為本機例子，正式環境請使用指定管理員的號碼。
+
+```powershell
+npm run staff:provision -- --phone +85290000000 --name "員工管理員" --staff-code ADMIN01 --role staff_admin
+```
+
+由員工登入頁的「員工管理員登入」開啟管理頁。維修員或維修部忘記密碼時，管理員可設定新密碼，系統會登出該帳戶的舊會話。若管理員忘記密碼，由有資料庫權限的人員執行：
+
+```powershell
+npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
+```

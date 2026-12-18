@@ -1,0 +1,41 @@
+.document {
+  padding: clamp(18px, 4vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.document > header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.document h2 { margin: 0 0 6px; font-size: clamp(23px, 4vw, 32px); }
+.document h3 { margin: 32px 0 12px; font-size: 20px; }
+.document h4 { margin: 24px 0 10px; font-size: 16px; }
+.document p { margin: 8px 0; }
+.document table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.document th, .document td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.document th { background: var(--soft); }
+.document caption { text-align: left; font-weight: 650; padding-block: 8px; }
+.document code { white-space: normal; }
+.document a { color: #235ea2; }
+.document > section + section { margin-top: 28px; border-top: 1px solid var(--line); }
+.document dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; margin: 16px 0; }
+.document dl div { background: var(--soft); padding: 8px 12px; border-radius: 8px; }
+.document dd { margin: 2px 0 0; font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 650; }
+.document table, .document figure { margin-block: 12px; }
+.document ul, .document ol { padding-inline-start: 1.4em; }
+.document li + li { margin-top: 6px; }
+.document .sourceNote { color: #773c08; font-weight: 650; }
+.document .tableScroll { overflow-x: auto; }
+.document .tableScroll:focus-visible { outline: 2px solid #235ea2; outline-offset: 2px; }
+@media (max-width: 680px) {
+  .document th, .document td { padding: 7px; }
+}
+@media print {
+  .document { padding: 0; border: 0; print-color-adjust: exact; }
+  .document h3, .document h4, .document caption { break-after: avoid; }
+  .document tr, .document figure { break-inside: avoid; }
+  .document .tableScroll { overflow: visible; }
+}

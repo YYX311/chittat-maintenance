@@ -10,8 +10,9 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 
 const preview = process.argv[2] === "--preview";
-const webPort = preview ? 3112 : 3100;
-const dbPort = preview ? 5552 : 5544;
+const lab = process.argv.includes("zz-lab");
+const webPort = preview ? 3112 : lab ? 3127 : 3100;
+const dbPort = preview ? 5552 : lab ? 5557 : 5544;
 const baseUrl = `http://localhost:${webPort}`;
 const researchPhone = preview ? "+85293330001" : "+85293456789";
 
@@ -38,7 +39,7 @@ for (const [role,phone] of accounts) {
 }
 const socket = new PGLiteSocketServer({db:database,host:"127.0.0.1",port:dbPort,maxConnections:32});
 await socket.start();
-const env={...process.env,E2E_ISOLATED:"1",LOCAL_RESEARCH_PREVIEW:preview?"1":"0",E2E_BASE_URL:baseUrl,E2E_PASSWORD:password,
+const env={...process.env,RESEARCH_PHASE:lab||process.argv.length===2 ? "adaptive" : process.env.RESEARCH_PHASE,E2E_LAB:lab?"1":"0",E2E_ISOLATED:"1",LOCAL_RESEARCH_PREVIEW:preview?"1":"0",E2E_BASE_URL:baseUrl,E2E_PASSWORD:password,
   DATABASE_URL:`postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`,DATABASE_POOL_MAX:"1",RESEARCH_ADMIN_PHONE:researchPhone,
   BETTER_AUTH_URL:baseUrl,BETTER_AUTH_SECRET:randomUUID()+randomUUID(),
   OBJECT_STORAGE_MODE:"local",LOCAL_STORAGE_PATH:await mkdtemp(join(tmpdir(),"maintenance-e2e-assets-"))};

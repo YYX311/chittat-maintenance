@@ -12,7 +12,7 @@ const SCHEMA = "workflow-fatigue-v2";
 const api = "/api/research/v2/probe";
 const queueKey = (user, study) => `ct-research-v2-events:${user}:${study}`;
 const seqKey = (user, day) => `ct-research-v2-seq:${user}:${day}`;
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Hong_Kong"});
 const legacyNames = { validation_error: "form.validation_block" };
 const effortScale = [[1, "極少"], [5, "中等"], [9, "極多"]];
 const fatigueScale = [[1, "精神飽滿"], [4, "有點累"], [7, "筋疲力盡"]];
@@ -41,10 +41,11 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
   const [config, setConfig] = useState(null);
   const [check, setCheck] = useState(null);
   const [prompt, setPrompt] = useState(null);
+  const link = useRef(null);
   const decided = useRef(new Map());
   const flushing = useRef(false);
   const active = config?.user === user && config?.joined ? config : null;
-  const key = active?.studyId ? queueKey(user, active.studyId) : null;
+  const key = active?.studyId ? queueKey(user, active.labId ? [active.labId,active.scope,role].join(":") : active.studyId) : null;
   const step = editable && Object.hasOwn(fieldStudyScreens, screen) ? screen
     : editable && ["office-case", "office-quote"].includes(screen) ? `office-${officeStep}` : null;
 
@@ -52,11 +53,16 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
     if (!user || !sessionToken()) return;
     try { setConfig({ ...await request("config"), user }); } catch { /* 研究未啟用或離線 */ }
   }, [user]);
-  useEffect(() => { setConfig(null); if (user) void refresh(); }, [user, refresh]);
+  useEffect(() => { setConfig(null); if (!user)return;
+    void refresh();
+    window.addEventListener("focus",refresh);
+    const timer=setInterval(refresh,60000);
+    return ()=>{window.removeEventListener("focus",refresh);clearInterval(timer)}; }, [user, refresh]);
 
   const emit = useCallback((name, extra = {}) => {
     if (!key || !(extra.caseId ?? caseId)) return;
     const event = { id: uid(), schema: SCHEMA, name, role, caseId: extra.caseId ?? caseId, at: Date.now(), ...extra };
+    if(name.startsWith("check.")&&link.current?.caseId===event.caseId)event.decisionId=link.current.id;
     if (event.field != null) event.field = studyField(event.field);
     updateFieldQueue(localStorage, key, [event]);
   }, [key, role, caseId]);
@@ -67,7 +73,15 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
     try {
       const batch = readFieldQueue(localStorage, key).slice(0, 40);
       if (!batch.length) return;
-      try { await request("events", { studyId: active.studyId, events: batch }); }
+      try {
+        for(const e of batch.filter(x=>x.name==="lab.node")){
+          const res=await sessionFetch("/api/v1/research/lab/decisions",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(e.data),keepalive:true,signal:AbortSignal.timeout(5000)});
+          if(res.status>=500||res.status===429)throw Error("retry");
+        }
+        const events=batch.filter(x=>x.name!=="lab.node");
+        if(events.length)await request("events", { studyId: active.studyId,labId:active.labId,scope:active.scope,events });
+      }
       catch (error) { if (![400, 403, 404].includes(error.status)) return; }
       updateFieldQueue(localStorage, key, [], batch.map(e => e.id));
     } finally { flushing.current = false; }
@@ -102,13 +116,15 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
       if (!e.target.value.trim()) cleared.add(e.target);
       else if (cleared.has(e.target)) { cleared.delete(e.target); emit("form.field_refill", { step, field }); }
     };
+    const edit=e=>{if(link.current?.caseId===caseId && e.target.closest?.(".ux-main") && e.target.matches?.("input:not([type=password]),textarea,select"))emit("check.edit",{step})};
+    document.addEventListener("change",edit,true);
     const offline = () => emit("net.offline", { step });
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("input", input, true);
     document.addEventListener("click", activity, true);
     window.addEventListener("offline", offline);
     return () => {
-      commit(); commitRef.current = null;
+      document.removeEventListener("change",edit,true);commit(); commitRef.current = null;
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("input", input, true);
       document.removeEventListener("click", activity, true);
@@ -126,6 +142,29 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
     const phase = active?.phase;
     if (!active || role !== "worker" || !current || !["mrt", "adaptive"].includes(phase)) return proceed();
     const flags = (assistantSuggestions(current, true, [], active.hints || []).items || []).filter(i => i.kind === "check");
+    if(active.labId){
+      try {
+        if(check)return;
+        const version=String(current.serverVersion??0)+"-"+String(flags.length);
+        const storage=key+":"+current.id;
+        let node=JSON.parse(localStorage.getItem(storage)||"null");
+        if(node?.point!==version || node.at<Date.now()-7*86400000){
+          node={id:crypto.randomUUID(),protocol:active.labId,scope:active.scope,caseId:current.id,point:version,
+            seq:Math.max(readSeq(user),active.taskSeqToday||0)+1,flags:flags.length,items:current.items?.length||0,at:Date.now()};
+          localStorage.setItem(storage,JSON.stringify(node));
+          updateFieldQueue(localStorage,key,[{name:"lab.node",at:node.at,id:node.id,data:node}]);
+        }
+        link.current=node;
+        if(node.seq>=4&&node.flags&&flags.length&&!decided.current.has(node.id)){
+          decided.current.set(node.id,true);
+          emit("check.assigned",{caseId:current.id,arm:"check",flags:node.flags});
+          setCheck({caseId:current.id,flags,proceed,id:node.id});void flush();return;
+        }
+        if(node.flags&&node.seq<4)emit("check.assigned",{caseId:current.id,arm:"control",flags:node.flags});
+        void flush();
+      } catch { /* unavailable storage must not prevent submission */ }
+      return proceed();
+    }
     if (!flags.length) return proceed();
     const point = `${current.id}:${current.updatedAt || current.serverVersion || ""}`;
     const seq = Math.max(readSeq(user), Number(active.taskSeqToday) || 0) + 1;
@@ -137,17 +176,17 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
       decided.current.set(point, arm);
       emit("check.assigned", { caseId: current.id, arm, flags: flags.length, late, taskSeq: seq, randomized: phase === "mrt", p });
       if (arm === "check") {
-        emit("check.shown", { caseId: current.id, flags: flags.length });
+
         setCheck({ caseId: current.id, flags, proceed });
         return;
       }
     }
     return proceed();
-  }, [active, role, user, emit]);
+  }, [active, role, user, emit, key, check, flush]);
 
   const ask = useCallback((id, action, rawVersion) => {
     const version = Number(rawVersion);
-    if (role === "worker" && action === "submit") {
+    if (!active?.labId && role === "worker" && action === "submit") {
       try { localStorage.setItem(seqKey(user, today()), String(readSeq(user) + 1)); } catch {}
     }
     if (!active || !Number.isInteger(version) || version < 1 || action === "return") return;
@@ -178,6 +217,7 @@ export function useResearchProbe(account, record, screen, officeStep, editable) 
 
   return {
     config: config?.user === user ? config : null, joined: Boolean(active), track, flush, gate, ask, answer, prompt,
+    submitted:()=>{if(active?.labId){try{localStorage.setItem(seqKey(user,today()),String(Math.max(readSeq(user)+1,link.current?.seq||0)))}catch{}link.current=null;void flush();}},
     check, emit, finishTime: () => commitRef.current?.(), closeCheck: () => setCheck(null),
   };
 }
@@ -199,8 +239,19 @@ export function ResearchProbeLayer({ probe, t, onFocus }) {
   useEffect(() => { setValues({}); }, [prompt?.caseId, prompt?.version]);
   useEffect(() => {
     if (!check) return;
+    // A reload or background switch is not an intentional response.
+    let reported=false;
+    const visible=()=>{
+      if(!reported && checkRef.current?.getClientRects().length && !document.hidden){
+        reported=true;
+        emit("check.shown",{caseId:check.caseId,flags:check.flags.length});
+      }
+    };
+    visible();
+    document.addEventListener("visibilitychange",visible);
     checkRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     checkRef.current?.querySelector(".probe-primary")?.focus({ preventScroll: true });
+    return ()=>document.removeEventListener("visibilitychange",visible);
   }, [check]);
   useEffect(() => {
     if (!prompt) return;
@@ -216,6 +267,7 @@ export function ResearchProbeLayer({ probe, t, onFocus }) {
         <button type="button" onClick={() => { emit("check.go_field", { caseId: check.caseId, field: issue.field }); closeCheck(); onFocus(issue); }}>
           {t("前往", "Go to")} <span className="field-study-sr">{fieldStudyFields[studyField(issue.field)]}</span><span aria-hidden="true"> →</span></button></li>)}</ul>
       <div className="probe-actions">
+        <button type="button" onClick={()=>{emit("check.left",{caseId:check.caseId});closeCheck()}}>{t("返回填寫","Back to form")}</button>
         <button type="button" className="probe-primary" onClick={() => { emit("check.confirmed", { caseId: check.caseId }); const go = check.proceed; closeCheck(); go(); }}>{t("已核對，提交", "Checked, submit")}</button>
       </div>
     </section>}

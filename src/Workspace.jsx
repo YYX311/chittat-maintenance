@@ -1341,6 +1341,10 @@ export default function Workspace() {
     const issue=firstFormIssue(issues.filter(e=>e.step<=step),workerStepIndex);if(issue){fieldStudy.track("validation_error",issue.field);focusIssue(issue);return;}go(screen,record.id);
   };
   const moveOffice = step => {
+    const discountError=issues.find(issue=>issue.field==="discountAmount");
+    if(officeStep===1&&step>1&&discountError){
+      fieldStudy.track("validation_error","discountAmount");focusIssue(discountError);return;
+    }
     // Allow office staff to freely inspect all 5 steps (e.g. view site notes/photos or return to worker)
     // before filling Project Code or unit price. Full validation still runs on final confirmation.
     setFeedbackTarget(null);setOfficeStep(step);
@@ -2862,7 +2866,7 @@ export default function Workspace() {
       return;
     }
     const problem=serviceError(record);
-    if(problem){telemetryCollectorRef.current?.enqueue(createValidationBlockEvent(record.id,problem[0]==="phone"?"worker-basic":"worker-photo",problem[0]));go(problem[0]==="phone"?"worker-basic":"worker-photo",record.id);setNotice(t(problem[1],problem[2]),true);return;}
+    if(problem){fieldStudy.track("validation_error",problem[0]);telemetryCollectorRef.current?.enqueue(createValidationBlockEvent(record.id,problem[0]==="phone"?"worker-basic":"worker-photo",problem[0]));go(problem[0]==="phone"?"worker-basic":"worker-photo",record.id);setNotice(t(problem[1],problem[2]),true);return;}
     if(!checked)return fieldStudy.gate(record,()=>submitRef.current(true));
     setWorkerSubmitError(null);
     setWorkerSubmitSuccess("");
@@ -2883,6 +2887,7 @@ export default function Workspace() {
         },
         idempotencyKey: generateClientIdV4(),
       });
+      fieldStudy.submitted();
       if (res.surveyPrompt?.shouldPrompt) {
         fieldStudy.ask(record.id, "submit", res.surveyPrompt.caseVersion);
         void fieldStudy.flush();

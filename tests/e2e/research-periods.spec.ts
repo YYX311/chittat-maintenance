@@ -53,6 +53,11 @@ test("research periods preserve history and split same-day events at the cutover
       expect(decision.ok(),await decision.text()).toBeTruthy();
     }
   }
+  const labExport = "/api/v1/research/lab/export";
+  for (const [headers,status] of [[worker,403],[office,403],[admin,404]] as const) {
+    expect((await request.post(labExport,{headers,data:{id:first.id}})).status()).toBe(status);
+  }
+  expect((await request.post(labExport,{headers:admin,data:{id:"demo"}})).status()).toBe(400);
   const live = await (await request.get(path+"?sample="+first.id,{headers:admin})).json();
   expect(live).toMatchObject({submitted:3,test:1,pending:1,rows:[{result:"return",workerCluster:1}]});
   expect((await request.post(path, { headers:admin, data:{...first,id:randomUUID()} })).status()).toBe(409);
@@ -60,6 +65,13 @@ test("research periods preserve history and split same-day events at the cutover
 
   await page.addInitScript((token) => sessionStorage.setItem("ct-tab-session-v1",token), admin.Authorization.slice(7));
   await page.goto("/research");
+  await page.getByRole("link",{name:"學術研究中心"}).click();
+  await page.getByRole("button",{name:"查看模擬數據"}).click();
+  await expect(page.getByText("22.7%")).toBeVisible();
+  await expect(page.getByRole("button",{name:/匯出研究檔案/})).toHaveCount(0);
+  await page.getByLabel("評分量表").selectOption("fatigue");
+  await page.screenshot({path:"tmp/lab-demo.png",fullPage:true});
+  await page.getByRole("link",{name:/研究工作台/}).click();
   const picker = page.getByLabel("回看時段");
   const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10);
   await expect(picker).toHaveValue("all");
@@ -134,5 +146,15 @@ test("research periods preserve history and split same-day events at the cutover
     );
     expect(response.ok(), tab).toBeTruthy();
   }
+  await page.goto("/research/lab");
+  await expect(page.getByText("100.0%",{exact:true})).toBeVisible();
+  await expect(page.getByText(/3 次提交 ＝ 1 已覆核/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const archive = page.waitForEvent("download");
+  await page.getByRole("button",{name:/匯出研究檔案/}).click();
+  await (await archive).saveAs("tmp/lab.zip");
+  await page.getByLabel("研究資料來源").selectOption("demo");
+  await expect(page.getByText("22.7%")).toBeVisible();
+  await expect(page.getByRole("button",{name:/匯出研究檔案/})).toHaveCount(0);
   expect((await request.get(exportUrl+randomUUID(), {headers:admin})).status()).toBe(404);
 });

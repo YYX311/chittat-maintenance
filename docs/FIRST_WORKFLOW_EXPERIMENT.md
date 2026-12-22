@@ -1,4 +1,8 @@
-# 第一輪小實驗：AI 輔助能否讓問題排查更輕鬆？
+# 第一輪小實驗：AI 輔助能否讓問題排查更輕鬆？ · First experiment on AI-assisted troubleshooting
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 版本：2026-11-10。這是可行性研究方案，不是已得到的研究結果。
 
@@ -48,3 +52,56 @@
 這一輪估計的是「情境＋AI 工作台」的整體效果，不能單獨歸因於 AI。只有測得人工時間變化、合理對照和實際成本後，才能估算潛在節省；不能宣稱已減少工傷或保險費用。
 
 正式開始前，與導師確認研究審批、同意方式、資料保留與撤回安排。先用合成資料試跑，不自動把現有員工當作受試者。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+Version: 2026-11-10. This is a feasibility study programme and not the results of the research already undertaken.
+
+## Just one thing.
+
+In addition, it is not possible to find out where to start, what to do next, but also what to do. See if the new workstation helps.
+
+The system does not study fatigue diagnosis, does not predict the probability of injury, and does not automatically change the system to an on-site operation.
+
+## Only two ways to compare.
+
+| A: The original approach| B: Auxiliary approach|
+| --- | --- |
+| Look at the operating records and basic statistics.| Read the records, short live situations, and AI's suggestions.|
+
+Six safe simulations were prepared, combined with three pairs of tasks of comparable difficulty, such as the submission of time overruns, the recurrence of omissions and corrections, and interruptions and omissions. (a) Check the reasonable answers to each question first by those who know business and software; Insufficient evidence can also be the correct answer.
+
+Each participant used A to see three questions, B to see three more questions. One reading of the same subject only once; The exchange of subject groups and sequences between different people avoids being only a second time more familiar. There is no need for additional maintenance by the technician, nor is there any deliberate fatigue or exposure to dangerous conditions.
+
+## Just three indicators.
+
+1. **Is there a question to be asked**: the evaluation of which method is not known is based on the prior rule. This is the main indicator.
+2. **How long has it been? **: the time between presentation of the subject and submission of judgement; Record the timing.
+3. **It's too hard to ask **: one to five minutes after each of the modes has been completed. It's a subjective question. It can't be called fatigue scoring or NASA-TLX.
+
+The failure to complete, miscalculation and failure to answer are reserved. Let's not just leave a case of success.
+
+## What's the technician and the office gonna do?
+
+Normal use of maintenance systems is sufficient. The software operation is recorded in cases where research permission is granted; If necessary, after the safe completion of the work, the voluntary addition "is it interrupted just now or is it not clear whether the hints are clear?" They are not required to choose models or create experiments.
+
+A small number of offices or other unskilled colleagues are invited to perform the above-mentioned task at official workshops. The situation of the maintenance staff can be used to construct a de-identification case without having to undertake another set of experiments at the same time.
+
+## What did you do backstage?
+
+1. "Study Design" to add cases that have already been agreed.
+2. The "on-site factor" is recorded using a limited option. I don't know what I'm talking about, but I don't think it's yet to be identified.
+3. "Managing the report reduces the operational burden" allows AI to collate the candidate proposal and check its basis.
+4. Remittance of research material and use of a table to record the title, A/B, sequence, fraction, number of seconds and effort. Experimental clusters, problem-timers or independent reviews are not automatically completed at the current backstage.
+
+If a practical UI change is to be followed, select only one item, for example, to restore the filling position before the interruption. Recording the implementation version, and seeing the tasks closer to them with a `comparison of results'; Do not change a word, colour, process and alarm at a time.
+
+## What can I say at last?
+
+First, look at the differences under A/B for each participant, then at the whole; The multiple issues of the same person are not many independent participants. When the number is small, individual differences and feasibility are reported, and there is no claim that all enterprises have been shown to be applicable.
+
+This round is estimated to be the overall effect of the Situation+AI Workstation and cannot be attributed to AI alone. Potential savings can only be estimated if changes in labour time, reasonable comparisons and actual costs are measured; It cannot be claimed that the costs of work injury or insurance have been reduced.
+
+Prior to the official launch, the arrangements for the approval, approval, retention and withdrawal of the research were confirmed with the mentors. Tests with composites do not automatically treat existing staff as candidates.

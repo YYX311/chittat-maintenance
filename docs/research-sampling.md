@@ -1,4 +1,8 @@
-# 維修服務單首次覆核的取樣方法
+# 維修服務單首次覆核的取樣方法 · Sampling first reviews
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 **研究問題**　維修人員提交新單後，在首次覆核中被退回的比例是多少？有自評的工單中，填單費力程度與首次退回是否相關？
 
@@ -37,3 +41,41 @@
 | activeMs、idleMs、hiddenMs | 本人建單至提交前有明確分段的操作估計、前台靜置及背景毫秒。跨取樣起點片段不計，未測到留空。沒有操作無法判定是休息或現場工作 |
 
 **分析限制**　列出工單數、師傅人數及各欄缺失比例。比較自評時另列有自評的分母，保留缺評工單在主要退回率中。同一師傅的多張單可能相關。取樣功能不改變助手分派策略，不能直接推論 AI 造成差異。正式研究前確認員工知情、資料使用範圍及所需審查，小組代號及個別觀測應限權保存。
+
+## English
+
+**Questions.** What fraction of new technician orders are returned at first review? For orders with a self-rating, is reported effort associated with a return?
+
+### Collect a sample
+
+1. Overview uses Hong Kong dates and defaults to today. Changing dates only filters the view. The eight-week trend and older calendar periods are historical references.
+2. In Research Lab → Sampling, name a window. Record the planned end, primary metric and exclusions before examining results. Only one window can run at a time. Database time includes the start and excludes the end.
+3. Business events flow in automatically. Confirm the lock at the end and save both CSV and JSON from the same snapshot. Late uploads, reviews and new orders cannot change it. Monitoring and business operations continue.
+4. Reopen locked samples from the timeline. Calendar views, AI training data and legacy periods serve separate purposes.
+
+### first-review-v1
+
+Start with submissions of undeleted technician orders in the window. Apply exclusions in order, assigning at most one reason per submission.
+
+| Field | Rule |
+|---|---|
+| submitted | All submissions including resubmissions |
+| test | Test flag, TEST prefix, [TEST] or designated pilot text. Unmarked simulations may slip through |
+| repeat | A prior submission exists, including before the window |
+| carryover | Created before the window |
+| withdrawn | Withdrawn or superseded before the first decision |
+| pending | No first decision by cutoff |
+| rows | Each remaining new order contributes one first return or approval |
+
+Divide first returns by reviewed orders. Report the number of orders, unique technicians and missingness for each variable.
+
+| Variable | Interpretation |
+|---|---|
+| workerCluster | Technician identifier within one sample only |
+| reviewMinutes | Elapsed minutes from submission to first decision including queues and off-hours |
+| result | return or confirm |
+| group | Unique pre-submission check or control assignment. Leave conflicts and missing data blank. Assignment alone proves neither randomization nor exposure |
+| effort, fatigue | First self-reports after submission and before review, scored 1–9 and 1–7 respectively |
+| activeMs, idleMs, hiddenMs | Segmented active, idle foreground and background time before submission in milliseconds. Omit segments crossing the window start. Missing values stay blank. Inactivity cannot distinguish rest from field work |
+
+Use a separate denominator for self-reports while retaining unrated orders in the primary outcome. Account for repeated orders per technician. Sampling leaves assistant assignment unchanged and cannot establish causality. Confirm staff notification, permitted uses and review requirements before research. Restrict access to individual observations and cluster codes.

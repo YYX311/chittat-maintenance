@@ -1,4 +1,8 @@
-# 维修异常交接：埋点与论文研究方案
+# 维修异常交接：埋点与论文研究方案 · Instrumenting handoff exceptions
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 ## 建议研究问题
 
@@ -45,3 +49,53 @@
 选择一个具体改动，例如提交前缺项提示。改动前案件标为基线期，改动后案件标为改进期。主要指标可用每宗案件从首次提交到首次复核的历时；同步报告尚未看到复核的案件数、退回比例与资料错误，避免因处理更快而牺牲质量。固定观察窗口，并按难度与流程版本比较；有条件时分批引入改动，对照同一时期仍使用原流程的案件。不要把跨夜等待折算成工资；若要估算节约成本，另外抽样记录实际返工时间，再按经确认的成本口径计算。
 
 后台先用统一规则，数据足够时显示企业自己的滚动比较：按提交顺序，以最近十宗有首次复核记录的案件，对照之前最多三十宗；以前少于十宗时不比较。这是探索用的动态基准，不是论文中固定的对照，也不是重训语言模型。正式分析应冻结分组、版本和指标，保存可复算的导出。后续可由人工标记退回原因，积累足够独立案件后按时间分训练与验证集；届时再检验是否值得做本企业预测模型。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+## Suggested issues for study
+
+Managers with maintenance experience but with no software development background, using step-by-step maintenance assistants, can they identify operations that require verification more quickly and hand over instructions for technical review within a specified time frame? (a) The first round of examination interfaces and presentation of evidence; If both interfaces change AI capabilities simultaneously, the difference cannot be attributed to the interface.
+
+The interface corresponded to three tasks: the answer to the list of issues, “which one to look at first”; A single page describes "what happened, what happened first": The handover page allows for additional facts to be copied or downloaded. Evidence, analytical methods and research statistics are available on demand. AI analyses only selected issues, presenting candidate explanations and justifications. Design reference for HEART targets to indicator mapping, and recommendations for feedback on capability boundaries and interpretability in human interaction.
+
+- HEART original paper
+- Ambot AI interactive guide original paper
+- Progressive disclosure
+
+## Two types of records, separate.
+
+**Operating records (where they exist)**: cases included in the study can record the results and time-consuming results of the submission, return of modifications, confirmation, preservation, uploading and generation of documents. It is used to identify candidate phenomena and to select research tasks. The failure of the client to upload may be missing; Slow requests and repeat returns of modifications cannot be considered as a direct cause of failure. Each request should not be treated as an independent participant.
+
+**Records of participants ' missions (recommended to be added in the next phase)**: collected only in clearly initiated research missions. Daily page users do not need to operate timers. The first round could be recorded by the moderator in the trial form, first confirming that the process is running and then achieving automatic recording.
+
+| Record timing| Minimum Record| It's for what?|
+| --- | --- | --- |
+| Start the mission.| Anonymous participant number, task number, interface conditions, sequence, start time, version| Whether the two interfaces are used under comparable conditions|
+| First time to open the right question| Time, problem type| How long did it take to find the anomaly?|
+| Actively seeking help or opening evidence| Event time, type of event| Where's the card? It's not like it's hard to start evidence.|
+| Submission of study mission reports or meeting deadlines| End time, state of completion| Whether the report was submitted within the time frame; Copying or downloading is not equal to submitting|
+| Technical review| Report number, scores, reviewability| Did the report clarify the facts, the basis and the assumptions?|
+| After the mission.| Participants ' assessment of the level of effort, main difficulties| The actual use of feelings cannot be replaced by the time of stay.|
+
+Prior to formal collection, participation permits, uses, visitors and the duration of storage are agreed. Linking events with research numbers; Avoids collecting keyboard input, customer information, photos or videos. If the original report is to be rated, the mode of dissensitization and preservation is to be agreed upon. The test runs the simulation case and does not include real customer information.
+
+## Minimum Executable Experiment
+
+1. Selecting two different but difficult sets of simulation tasks from verified real types, such as unsuccessful submission, and peer update conflicts. Each set retains the correct facts, evidence and sufficient interference items; The lack of evidence is the reason why the lack of knowledge is a reasonable answer.
+2. The same participant was given one old and one short version each. (b) The use of rotational arrangements and the rotation of tasks with interface matching; The same evidence, description, time limits and AI conditions are given. The first round can be closed on both sides of AI, with a separate assessment interface.
+3. The technical evaluation from which the report came (when conditions permit) was rated according to a pre-defined scale: whether the phenomenon was accurate, whether relevant evidence was cited, whether steps for review were given, and whether speculation was taken as a fact. A model to harmonize the "reversible" standard is used first.
+4. The primary indicator is proposed to be "the proportion of reviewable reports submitted within the time frame". Report on the first time, the quality of the reports, the extent of recourse and subjective effort. The tasks that were not completed before the deadline were retained in the outcome, and not only the average time-consuming analysis of the successful. The pilot will first look at the reliability of the mission, the recording of events and the rating; The official sample volume is then determined on the basis of expected effects and data fluctuations.
+
+This study can answer the question of whether the interface facilitates the handover of non-technical personnel and cannot claim that the company as a whole saved up on repair hours by clicking on the button or by simulated experiments alone. The individual value of AI can be used in the second round of the same simplified interface, and then compared with the interpretation of AI.
+
+## Collaboration to assess improvements with actual working data
+
+The "analytical" page of the workstation provides for handover waiting, return modification and improvement of the three fixed directions of the pilot, which do not lead to new studies or changes in the original records. The results of the comparison show the respective measurement coverage of the two issues. The margin is shown only at both stages when measured, using the same measurement method and having the same difficulty. The margin is used only for the description and not as a causal conclusion.
+
+If the main axle of the paper is a reduction efficiency gain, it is recommended that priority be given to **maintenance to be submitted to the Office for the first review**. The first "maintenance collaboration improvement" is foreseen by the system itself, and the administrator confirms that the case was approved for study. Staff members do not have to choose between analytical models and study questionnaires, keeping, uploading, submitting, returning changes and confirming them as they normally do. The operating records are classified by maintenance staff and office end. Administrators can adjust future types of collection; The study produces configuration versions that preserve business handover records, operating records, phases and collections, respectively.
+
+Select a specific change, such as a reminder before submission. The cases prior to the change were marked as baseline periods and the cases subsequent to the change were identified as improvement periods. Key indicators can be used for each case from the time of its first submission to the time of its initial review; Synchronization reports do not yet show the number of cases reviewed, the percentage of corrections returned and information errors, and avoid sacrificing quality by faster processing. Fixed observation windows and comparison of process versions with difficulty; Changes were introduced in batches when conditions so that the original process was still used against cases in the same period. (b) Do not convert overnight waiting to pay; To estimate the cost savings, the actual return time is recorded in a separate sample, which is then calculated at the confirmed cost calibration.
+
+(b) Use the uniform rules as a back-office starting point and display the enterprise ' s own rolling comparison when sufficient data are available: in the order of submission, the most recent 10 cases with a first review record, compared with the previous maximum of 30 cases; Before, less than 10 cases were not compared. This is the dynamic benchmark used for exploration, not a fixed contrast in the paper, nor a model of repeated language. The formal analysis should freeze clusters, versions and indicators and save recalculated export. (a) Subsequent manual tags can be used to return the reasons for the amendment and to accumulate sufficient independent cases for training and validation over time; At that time, the test will be to see if it is worth making a model for the business.

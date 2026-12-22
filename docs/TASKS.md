@@ -1,4 +1,8 @@
-# 交付物 1：前后端任务拆解清单（按功能闭环划分）
+# 交付物 1：前后端任务拆解清单（按功能闭环划分） · Implementation checklist
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 > [!IMPORTANT]
 > **全站唯一技术基线与已拍板架构决策**
@@ -242,3 +246,250 @@ flowchart TB
    - **Tier-1 实时轻量引擎（运行于 Cloudflare Worker 内）**：`GET /api/v1/research/overview` 与 `GET /api/v1/research/process-map` 通过优化的 PostgreSQL 单次聚合查询 + 纯 TypeScript 统计函数直接计算北极星 KPI、DFG 边耗时、精确二项/正态 `p-chart` 控制限与经验 Kaplan–Meier 曲线，响应耗时 `< 50ms`，无需外部常驻服务即可实时可用。
    - **Tier-2 离线深度分析脚本（`scripts/compute-research-snapshot.py`）**：通过 GitHub Actions 定时任务或本地研究命令直连 Supabase PostgreSQL（`sslmode=verify-full`），运行 `PyMC` 分层贝叶斯采样与 `LightGBM + TreeSHAP` 批量影子推理及模型评估，将结果写回 `analytics_snapshots` 与 `shadow_risk_predictions`；`POST /api/v1/research/snapshots/refresh` 支持写入刷新请求队列或触发 Webhook。
    - **已定稿冷启动门禁**：在已结案历史样本 `< 200` 单、或验证集 `Brier Score > 0.20`、或 `AUC < 0.70` 期间，系统硬编码锁定 `deploymentMode = "shadowOnly"`（仅后台记录预测概率与 SHAP 因子，师傅端零展示、零感知，防止未校准模型干扰现场操作或污染 MRT 实验）。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+> [!IMPORTANT]
+> **Only technical baseline for the site and boarded architecture decision**
+> 1. **Harmonized field name style**: Full-station HTTP interface layer (Path parameter, Query parameter, Request JSON Body, Response JSON Body, Error responder)**Forced uniform use of `camelCase`**. The PostgreSQL physical table is listed using `snake_case`, where a two-way visible conversion is made at the service-end data access level, and any `snake_case` key name leaks to the front.
+> 2. **System deployment (current Cloudflare running free of charge  ⁇  Nonde + Docker + PostgreSQL)**: Claudflare free version only supports stateless Walkers (Docker packagings that do not support direct running fees) and therefore interfaces and backstage logic are **standard PostgreSqL 16 + S3 object storage + Web Standard API**design: **current stage zero server costs**run on `Cloudflare Workers Free（vinext）+ Hyperdrive + Supabase PostgreSQL Free + Cron Triggers`; **Synthesize and maintain the repository `Dockerfile` with `docker-compose.yml` (`Node.js 24 + Docker + PostgreSQL 16 + Python 3.12 分析容器`)**. The front end and `/api/v1/*` backend code can be activated by direct packaging without a line change once the following is equipped with a server or cloud host. **Web Cripto VAPID**; Statistical monitoring uses **“SQL/TypeScript light straight runs (support L1/L2 seconds) + independent Python analysis scripts written back to `analytics_snapshots` (support L3 high-level models, currently run free GitHub Actions on time, cut Docker and then run as sidecar container)”**.
+> 3. **Level III local amendment of permission boundaries (architect optimization board)**:
+> - **L0 On-site fact-locking area (no office modifications, no field level changes required)**: `startedAt`, `completedAt`, live `photos` additions, deletions, and on-site handwritten signature of `customerSignature`.
+> - **L1 allows the office to amend and automatically generate “correction of tri-chamber” areas (replacement of direct confirmation, non-release of modifications, automatic release of operational notification to technicians)**: `date`, `address`, `tower`, `floor`, `flat`, `customerType`, `customer`, `contact`, `occupant`, `phone`, `brand`, `material`, `notes`, `serviceRemark1`, `serviceRemark2`, `serviceRemark3`, `preset`, `description`, `model`, `brand`, `qty`, `unit`, `reference` (for example, `model` for direct control of the office. `items[]`
+> - **L2 pure office business approved area (directly filled out without creating correction of tri-channel group, without notifying technician)**: `projectId`, `projectCode`, `projectName`, `contractRef`, `coverage`, `coverageNotes`, official unit price `price`, `priceDrafts`, `discountAmount`, `chargeAmount`, `paymentTerms`, `remark`, `remarkTemplate`, `invoiceDate`, `invoiceRef`, `ledger`.
+> 4. **Step-by-step decision-making at the Research Desk (architect optimisation board)**:**L1 (overview of this week) and L2 (flow map + SPC control + survival curve) are combined into one phase of simultaneous delivery**because L1 is responsible for the detection of indicator fluctuations, L2 is responsible for the location of card points, and both can be calculated in real time within the Cloudflare Worker through pure SQL + TypeScript in `30ms`; L3 (Beyeth stratification regression + LightGBM/SHAP Shadow Risk Model) folded into a secondary laboratory panel filled with offline Python batch processing walk.
+> 5. **The SLA time limit for excess hours and fixed operating time periods (set as indicated)**: no fixed nine-to-six hours limit for on-site electrical and electrical repairs and field shifts, no fixed SLA red line, no red-word excess hours, no fixed operating hours cut-off times**; A unified record and objective display of the true natural waiting minutes after entering the current phase, `waitingMinutes`, is used only to present the "who has the ball . How long has it been . Next move" and list sorting.
+> 6. **Harmonized data format and co-production control**: Time stamp UTC ISO 8601 (`YYYY-MM-DDTHH:mm:ss.sssZ`); The date of operation is Hong Kong Natural Day (`YYYY-MM-DD`); The site was completed at `YYYY-MM-DDTHH:mm`; (a) The amount of the Hong Kong currency is a decimal string (register `^\d{1,9}(\.\d{1,2})?$`); Keys and quilts are lowercase UUID v4; New initial `serverVersion = 0` case, increasing `1` each writing operation, returns HTTP `409` (`errorCode: "VERSION_CONFLICT"`) with optimistic lock failure.
+
+---
+
+## Closed-ring overview and parallel development pounce
+
+```mermaid
+flowchart TB
+    L1["功能闭环 1<br/>共享接续状态（球在谁手上 + 自然停留时长）"]
+    L2["功能闭环 2<br/>字段级结构化退回与直跳修复"]
+    L3["功能闭环 3<br/>三级权限就地修正与纠正三元组"]
+    L4["功能闭环 4<br/>现场参考报价、阈值审批与客户签名"]
+    L5["功能闭环 5<br/>PWA 离线草稿、压缩相片与批量同步"]
+    L6["功能闭环 6<br/>Web Crypto 推送订阅与站内通知"]
+    L7["功能闭环 7<br/>Outbox + OCEL 2.0 与 AI 数据集导出"]
+    L8["功能闭环 8<br/>研究工作台 L1+L2 实时诊断与 L3 实验室"]
+
+    L1 --> L2 & L3 & L4 & L5
+    L2 & L3 --> L6
+    L2 & L3 & L4 --> L7
+    L7 --> L8
+```
+
+---
+
+## Function closed ring 1: Shared continuation status (“who has the ball” and stop-time) and working desk reading and writing base
+
+**Closed-ring objective**: to eliminate three-end misperceptions of “who is now, how long has it been, what to do next” and to harmonize an objective `ballState` succession agreement that is generated by the service provider without overtime judgement.
+**Contribution interface**: `GET /api/v1/workspace`, `POST /api/v1/cases`, `GET /api/v1/cases/{caseId}`
+
+### Front-end UI and interactive change point
+1. **3-end generic assembly `HandoverBallBadge` **:
+   - Uniform `ballState` structures (`ballOwnerRole`, `ballOwnerUserId`, `ballOwnerName`, `stageLabel`, `stageEnteredAt`, `waitingMinutes`, `nextActionCode`, `nextActionLabel`).
+   - Visual and statutory norms: no time-out warning in red; `ballOwnerRole = "worker"` displays clear blue-bottom capsule labels (indicating to technicians for long periods of operation and natural stay); `ballOwnerRole = "office"` displays neutral tags for thallium (indicating office processing and the duration of natural stay); `ballOwnerRole = "none"` displays the grey-coloured green "Certification of Completed Documents" label.
+2. **Desktop-end task page adaptation of the office**:
+   - Top 4 status cards (`submitted` pending review, `revision` modifications, draft `draft` draft, `needsInfo` pending maintenance) are connected to `summaryCounts` real-time count, and click on the card to screen in the corresponding state.
+   - The task table " Follow-up " column is replaced with `HandoverBallBadge` and the default sorting is arranged by the state priority (`submitted > revision > draft > needsInfo`) and by the natural waiting order for `waitingMinutes`.
+   - The office requested `GET /api/v1/cases/{caseId}?markReviewOpened=true` when it first clicked on the `status = "submitted"` case.
+3. **technician's move-end task page modification**:
+   - Split the first page into two columns above and below: the topbar tops the card "You have to resubmit (`needsInfo`) " and directs the number of fields to be modified with `HandoverBallBadge`; The following column displays the " Processing and Completed " card, and when `ballOwnerRole = "office"` is clearly presented, the " Office Audit Qualification Qualification is not required " .
+4. **Project Blank and Cache Layer Upgrade**:
+   - Introduction of TanStack Query to take over `GET /api/v1/workspace` (as `If-None-Match` Etag as `304` zero flow refresh) and `GET /api/v1/cases/{caseId}`.
+   - Splits the original `src/Workspace.jsx` into four TypeScript modules: `features/case-list`, `features/case-form`, `features/pricing`, `features/handover-ball`.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - `cases` table has been added to `stage_entered_at timestamptz NOT NULL DEFAULT now()` only to be updated in case of an `status` leap, and the same status draft is not reset; Create composite index `cases_active_status_stage_idx ON cases(status, stage_entered_at) WHERE deleted_at IS NULL`.
+2. **Claudflare Hyperdrive sequence query binding and `ballState` calculation**:
+   - Strictly observe the `cloudflare/db.ts` single request `max: 1` connection pool, and the desk search for single CTE SQL aggregation cases and project dictionaries prohibits multiple unserialized `db().query`s from being issued in the same request.
+   - New case (`POST /api/v1/cases`) uses `pg_advisory_xact_lock(hashtext(clientId))` in the service, etc., to ensure that the weak web retries, etc., create or allocates the global `CT-MNA-XXXX` increment as `serviceNo` and `entryNo`, the initial `serverVersion = 0`.
+   - The number of minutes to be stopped by nature `waitingMinutes = floor((now - stage_entered_at) / 60s)` (the 24-hour round-the-clock objective continuous count, no fixed interest window cut-off, no overtime threshold):
+     - `editing`：`ballOwnerRole = "worker"`，`nextActionCode = "completeAndSubmit"`；
+     - `submitted`：`ballOwnerRole = "office"`，`nextActionCode = "reviewCase"`；
+     - `draft` / `revision`：`ballOwnerRole = "office"`，`nextActionCode = "confirmOrReturn"`；
+     - `needsInfo`：`ballOwnerRole = "worker"`，`nextActionCode = "fixReturnedFields"`；
+     - `approved`：`ballOwnerRole = "office"`，`nextActionCode = "issueDocuments"`；
+     - `issued`：`ballOwnerRole = "none"`，`waitingMinutes = 0`，`nextActionCode = "none"`。
+
+---
+
+## Function closed ring 2: Field-level structured back-up modification and technician-to-man jump fix
+
+**Closed-ring target**: return of modifications precisely bound to specific fields, line details or photographs, mandatory selection of the reasons for the structuralization of the fillout, technician opens the return for correction sheet directly to the problem field and resubmits it once it is repaired.
+**Conjun interface**: `POST /api/v1/cases/{caseId}/return`, `POST /api/v1/cases/{caseId}/submit`
+
+### Front-end UI and interactive change point
+1. **Office end field level back to change marker**:
+   - Add the Tag Back Changes button to the top right corner of each L0/L1 field title, the end of each line of work, and each field photo thumbnail.
+   - Click on the popup structured back to change panel: `fieldKey` (with `itemId` automatically in the line field and with `photoId` automatically in the photograph), `reasonCode` (9 item count: `missingPhoto | blurryPhoto | equipmentMismatch | quantityDiscrepancy | unclearDescription | timeDiscrepancy | locationMismatch | customerRequestChanged | other`) and specific additional guidance `instruction` (`1..500` characters).
+   - The bottom suspended bar summarizes the currently marked `1..20` returned changes, clicking on "Recognize Returning Change technician" for a one-time call for `POST /api/v1/cases/{caseId}/return`.
+2. **technician back to modify the repair of the navigator and to jump the highlight**:
+   - The top fixed display of the inventory capsule (with "to be processed X/ total Y") at `status = "needsInfo"` time.
+   - Click on any capsule to automatically cut to the corresponding step page, scroll focus target input box or photo slot, enter a high-lighted orange red frame and display the `reasonCode` label and `instruction` office under the frame.
+   - Click " Check processed" after the technician changes the contents of the column or fills in an explanation of `workerReply` of not less than 2 words; Only when all unsolved returned changes have been marked, the primary button at the bottom of the Resubmission Service Order is activated.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add new tables `case_feedback_items` (column: `id uuid PRIMARY KEY`, `case_id uuid NOT NULL REFERENCES cases(id)`, `submission_round integer NOT NULL`, `field_key text NOT NULL`, `item_id text`, `photo_id text`, `reason_code text NOT NULL`, `instruction text NOT NULL`, `created_by uuid NOT NULL REFERENCES "user"(id)`, `created_at timestamptz NOT NULL DEFAULT now()`, `addressed boolean NOT NULL DEFAULT false`, `worker_reply text NOT NULL DEFAULT ''`, `resolved boolean NOT NULL DEFAULT false`, `resolved_at timestamptz`).
+2. **Reverts the verification of modifications and resubmissions**:
+   - `POST /api/v1/cases/{caseId}/return`: Verify that the caller is `office` / `manager`, the case is in `submitted` or `draft`, the optimist lock `serverVersion` is consistent; Validation `fieldKey` level `itemId` valid and photo level `photoId` valid; Update `status = 'needsInfo'`, `stage_entered_at = now()`, write `domain_events_outbox` and `staff_notifications` and trigger Web Push by workingr `ctx.waitUntil()` step.
+   - `POST /api/v1/cases/{caseId}/submit`: Verify that the caller is the founder of the case `worker` and verify that all required entries at the site are marked at the time of completion; If `needsInfo`, check article by article whether all `resolved = false` `case_feedback_items`s are included in the `resolutions` array and have completed changes or not empty `workerReply`; Freezing a new version of the `case_versions (kind = 'service')` by passing the `status = 'submitted'` screenshot.
+
+---
+
+## Functional closed ring 3: Level 3 permissions to modify tracer, de-operational notification and confirmation form in situ (corrected tri-channel collection)
+
+**Closed-ring objective**: Office revises and confirms the L1 field directly in situ (e.g. according to photo supplementation model, regularized address and description) and automatically removes the `technician's original office end value' within the service to correct the three-bit group for future AI learning and sends a no-action notification to the technician.
+**Contribution interface**: `PATCH /api/v1/cases/{caseId}`, `POST /api/v1/cases/{caseId}/confirm`, `POST /api/v1/cases/{caseId}/documents`
+
+### Front-end UI and interactive change point
+1. **Office Audit Page Level 3 Visual Controls**:
+   - **L0 Locked Area**(`startedAt`, `completedAt`, technician's live photo, customer's handwritten signature): Shows a lock icon and a read-only grey bottom, with a shortcut button " Is there a problem? Click here to return the changes by field. "
+   - **L1 Local amendment area**: When the office input value is not consistent with the latest snapshot submitted by the technician, there is a blue difference vertical line on the left side of the field, the current value bubble “technician original: XXX” and the reason label selector `correctionReasonCode` (Elementary: `typoCleanup | inferredFromPhoto | customerMasterAligned | unitQuantityNormalized | wordingRefined | other`).
+   - **L2 Business approved area**(Project Code, maintenance status, unit price `price`, concession `discountAmount`, construction fee `chargeAmount`, payment terms, invoice date, 33 INDEX account `ledger`): General business entry does not show local correction tips.
+2. **Recognition solidification and official PDF issuance**:
+   - Click INDEX to call `POST /api/v1/cases/{caseId}/confirm` and, after success, prompts the correction of the three-dimensional number of entries in this automatic archive.
+   - Click to generate official document call `POST /api/v1/cases/{caseId}/documents` in the confirmed details area (support `service | confirmation | quotation | invoice`); Automatically jump to `issued` when `quotation` or `invoice` is first generated.
+3. **technician's free-action correction control card**:
+   - Adds a folding panel to the technician ' s detailed page, Office Documentation Recording (No Operation), with a list showing `workerOriginalValue → officeFinalValue` of the changed field and the reason for it, helping the technician to naturally align in the subsequent filling.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add new tables `case_correction_triples` (column: `id uuid PRIMARY KEY`, `case_id uuid NOT NULL REFERENCES cases(id)`, `service_revision integer NOT NULL`, `confirmation_revision integer NOT NULL`, `field_key text NOT NULL`, `item_id text`, `worker_original_value jsonb NOT NULL`, `office_final_value jsonb NOT NULL`, `reason_code text NOT NULL`, `case_context jsonb NOT NULL`, `photo_asset_keys text[] NOT NULL DEFAULT '{}'`, `worker_user_id uuid NOT NULL`, `office_user_id uuid NOT NULL`, `corrected_at timestamptz NOT NULL DEFAULT now()`).
+2. **Field permissions for mandatory validation and tri-channel extraction**:
+   - `PATCH /api/v1/cases/{caseId}`: If `staff.role !== 'worker'` and case `source = 'worker'`, throw HTTP `403` (`errorCode: "FIELD_READONLY_FOR_ROLE"`) as soon as any L0 field is detected; If `staff.role === 'worker'`, the same HTTP `403` is dropped when any L2 business field is detected.
+   - `POST /api/v1/cases/{caseId}/confirm`: Verify that an item must be filled in, Project Code validity and `quoteApprovalRequired === false`; Automatically extract changes to `case_correction_triples` compared to all L1 fields of the current case in the latest version of `service`; Allocation of `CT-MNA<YY>-Q-[S-]<NNN>` and `CT-MNA<YY>-I-[S-]<NNN>` numbers to keep `confirmation` snapshots; If the number `> 0` is generated, the `inPlaceCorrectionNotice` station that writes `actionRequired = false` informs and moves to the original technician.
+   - `POST /api/v1/cases/{caseId}/documents`: Compatible with Cloudflare Workers PDF Generators (`cloudflare/pdf-assets.ts`), written to private object storage and `assets` tables; Synchronize `status = 'issued'`, `issued_at = now()`, `stage_entered_at = now()` if `kind` is `quotation` or `invoice` and is currently `status = 'approved'`.
+
+---
+
+## Closed loop 4: On-site reference quotations, threshold approvals and electronic signature of clients
+
+**Closed-ring target**: Support for technicians in the immediate calculation of reference quotations from the standard price list and confirmation of the client ' s handwritten signature at the site, while separating the reference price from the physical internal formal settlement price, and automatic office clearance of the ultra-restricted order.
+**Conjun interface**: `POST /api/v1/cases/{caseId}/signature`, `POST /api/v1/cases/{caseId}/quote-approval`
+
+### Front-end UI and interactive change point
+1. **technician ' s Field Reference Quote Panel**:
+   - `referenceUnitPrice` based on `workspace.priceCatalog` automatically bringing out `preset 0..13` multiplied by `qty` to aggregate `fieldQuoteTotal` in real time.
+   - If `coverage = "contract"` (within the maintenance contract), the interface hides the unit price and total, showing only the “maintenance contract covers project confirmation” and the number of details of the work; The rest of the maintenance status shows the total reference amount and the hint that the “field reference amount, which is based on the official office quotation”, is the final settlement.
+   - When including custom items (`preset = 14`), manual adjustment of reference unit prices or `fieldQuoteTotal > 5000.00`, the orange hint “has triggered the limit and is submitted for approval by the office”.
+2. **Client handwritten electronic signature interactive**:
+   - Provides a tasting and shaking-proof Canvas signature panel, displays a detailed summary of the current work, and exports the PNG (`<= 512KB`) call `POST /api/v1/cases/{caseId}/signature` after recording `signerName`, `signerRole` (`tenant | owner | propertyStaff | representative`).
+   - If `items` is added, deleted or modified after the signature is completed, the front-end bullet window warns that “reforming the work detail will invalidate the signed customer's signature and will require re-signing”.
+3. **Office on-site quotation approval card**:
+   - The case on the audit page for `fieldQuote.quoteApprovalRequired = true` is toplined to show the orange card and trigger list `quoteApprovalReasons` and the office or manager is authorized to call `POST /api/v1/cases/{caseId}/quote-approval` after approval of the official unit price and then unlock the confirmation form button.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add table `price_catalog` (columns `preset integer PRIMARY KEY CHECK (preset BETWEEN 0 AND 14)`, `category text NOT NULL`, `title_zh text NOT NULL`, `title_en text NOT NULL`, `unit text NOT NULL`, `default_unit_price numeric(12,2) NOT NULL`, `allow_worker_custom_price boolean NOT NULL DEFAULT false`, `auto_approve_max_qty numeric(12,2) NOT NULL DEFAULT 10`, `active boolean NOT NULL DEFAULT true`).
+   - Add new tables `case_signatures` (column: `id uuid PRIMARY KEY`, `case_id uuid NOT NULL REFERENCES cases(id)`, `asset_key text NOT NULL REFERENCES assets(key)`, `sha256 char(64) NOT NULL`, `signer_name text NOT NULL`, `signer_role text NOT NULL`, `coverage_mode text NOT NULL`, `agreed_reference_total numeric(12,2)`, `items_digest char(64) NOT NULL`, `signed_at timestamptz NOT NULL`, `voided_at timestamptz`, `created_by uuid NOT NULL`).
+   - Add table `case_quote_approvals` (column: `id uuid PRIMARY KEY`, `case_id uuid NOT NULL REFERENCES cases(id)`, `case_version integer NOT NULL`, `decision text NOT NULL CHECK (decision IN ('approved', 'adjusted'))`, `approved_total numeric(12,2) NOT NULL`, `note text NOT NULL`, `approved_by uuid NOT NULL`, `approved_at timestamptz NOT NULL DEFAULT now()`).
+2. **Double-track price segregation, automatic trial threshold and signature privacy protection**:
+   - If the requesting person `role === "worker"` is responding to a serialized case, each `items[].price`, `discountAmount`, `chargeAmount`, `priceDrafts` is forced to dissensitize to `null` (the technician can only see `referenceUnitPrice`, `referenceSubtotal`, `fieldQuote`).
+   - **Rules for thresholds for referral to trial have been finalized**: individual cases `fieldQuoteTotal > 5000.00` HKD (thresholds configured by environment variable `FIELD_QUOTE_THRESHOLD_HKD`, default `5000.00`), or containing `preset = 14` (other custom items), or manual changes to standard reference unit prices, automatically set `quoteApprovalRequired = true`, `quoteApprovalStatus = "pending"` at the end of the service; When `coverage = "contract"` (monthly package dry), the service end `displayAmountToCustomer = false` and the technician hides the amount only for the client to sign to confirm the details of the work.
+   - **The signature protection against tampering with the Hong Kong PDPO privacy border**: SHA-256 summary `itemsDigest` calculated and bound at the time of uploading the signature; `items` Automatically update `voided_at = now()` and return `signatureStatus = "voidedByEdit"` for re-sign if any `items` changes and the summary is inconsistent. `PATCH /api/v1/cases/{caseId}` Signing image asset to mark `asset_kind = 'signature'`, which is used only to synthesize a protected service list PDF, and hard-coding prevents access to research export and any external AI model input.
+
+---
+
+## Function closed ring 5: PWA offline draft, client compressed photo uploads synchronized with batches of thaium
+
+**Closed-ring target**: upgrade of the system to complete installed incremental Web App (PWA), support for offline billing, change orders, photo-entry, re-alignment of the network and precise processing of version conflicts.
+**Conjun interface**: `POST /api/v1/cases/{caseId}/assets`, `POST /api/v1/sync/batch`
+
+### Front-end UI and interactive change point
+1. **PWA Manifest and Service Worker**:
+   - Provides `public/manifest.webmanifest`, full size icons and iOS Standalone dollar labels; Service Worker pre-cuts static builder and offline page shell, and the `/api/assets/*` private attachment and `/api/v1/research/*` sensitive data are strictly disabled.
+2. **Dexie Local Offline Storage and Photo Pre-compression**:
+   - Use the IndexedDB to maintain offline drafts, orderly operation of outbox `offlineOutbox` and photo binary queue `photoUploadQueue`.
+   - After taking photos, the client executes `browser-image-compression` (long edge `<= 2048px`, target `<= 1.5MB`), calculates the binary `sha256` and links the network to call `POST /api/v1/cases/{caseId}/assets` to get `assetKey` and then replay `POST /api/v1/sync/batch` drafts and submit actions.
+3. **Default comparison drawer**:
+   - For the `POST /api/v1/sync/batch` file for the `outcome = "conflict"` return file, insert the local conflict queue and display a field-by-field conflict comparison table (local offline value vs service-end latest value) and be resubmitted by the employee manually after ruling on the retention scheme based on the latest `serverVersion`.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add new log sheets `idempotency_records` (column: `operation_id uuid PRIMARY KEY`, `actor_user_id uuid NOT NULL`, `endpoint text NOT NULL`, `request_hash char(64) NOT NULL`, `response_payload jsonb NOT NULL`, `created_at timestamptz NOT NULL DEFAULT now()`).
+   - `assets` Tables add `sha256 char(64)`, `asset_kind text NOT NULL DEFAULT 'photo'`, `original_byte_size integer`, `captured_at timestamptz` and create a unique index on `(case_id, sha256, asset_kind)` to autorewrite.
+2. **Sequence sub-service batch synchronous with silent cover wind (suitable single connection)**:
+   - **Finalized conflict decision strategy (to write silent coverage after prohibition)**: `POST /api/v1/sync/batch` uses `SAVEPOINT op_i` sequence `1..25` offline operations in single database connections, strictly compared to `baseServerVersion`; `ROLLBACK TO SAVEPOINT op_i` returns `outcome = "conflict"` and `conflictingFields` field-by-field, and the remaining non-conflict normal documents continue to be stored in the same batch as usual.
+
+---
+
+## Function closed ring 6: Web Crypto Native Subscription & Inner Notification Centre
+
+**Closed-ring target**: based on non-incorporated WebCrypto API achieving VAPID Web Push real-time notifications and a backlog of 0900 hours of Hong Kong time at the base of the support station to inform the centre.
+**Contribution interface**: `POST /api/v1/notifications/subscriptions`, `GET /api/v1/notifications`, `POST /api/v1/notifications/read`
+
+### Front-end UI and interactive change point
+1. **Notify the central drawer and one key straight to:
+   - (a) The shifu has placed a notice bell and unread digital badge in a uniform manner with the top column of the office; The notice list is displayed under the separate sign-up “Return to immediate resubmission of changes, new submissions, proposals with excessive limits to approval” and “Notification only (revision of records in situ, daily summary)” by clicking on the automatic jump to the corresponding case and field.
+2. **Cross-platform forwarding mandate guide**:
+   - iOS Safari displays the "Sharing Zoom Add to Main Screen to Enable Real Time Notifications" guide for non-main screens; PWA or desktop/Android directly calls `PushManager.subscribe` and reports to `POST /api/v1/notifications/subscriptions`.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add new tables `push_subscriptions` (columns `id uuid PRIMARY KEY`, `user_id uuid NOT NULL REFERENCES "user"(id)`, `endpoint text NOT NULL UNIQUE`, `p256dh_key text NOT NULL`, `auth_key text NOT NULL`, `platform text NOT NULL`, `is_standalone_pwa boolean NOT NULL DEFAULT false`, `daily_digest_enabled boolean NOT NULL DEFAULT true`, `active boolean NOT NULL DEFAULT true`, `updated_at timestamptz NOT NULL DEFAULT now()`).
+   - Add new tables `staff_notifications` (columns `id uuid PRIMARY KEY`, `recipient_user_id uuid NOT NULL REFERENCES "user"(id)`, `kind text NOT NULL`, `action_required boolean NOT NULL`, `case_id uuid REFERENCES cases(id)`, `service_no text`, `title text NOT NULL`, `body text NOT NULL`, `target_field_key text`, `read_at timestamptz`, `created_at timestamptz NOT NULL DEFAULT now()`).
+2. **Claudflare Workers Original Web Push, Cron Trigger and Supabese**
+   - Use standard `crypto.subtle` to encrypt VAPID ES256 signatures and RFC 8291 messages, and then pass the `ctx.waitUntil()` step delivery by HTTP Web Push; Automatically set `active = false` upon receipt of the delivery service `404`/ `410`.
+   - **Finalized bail-and-connect pool protection**: `triggers.crons = ["0 1 * * 1-6"]` configuration in `wrangler.jsonc` (on Monday to Saturday for Hong Kong time `09:00`), `cloudflare/worker.ts` export `scheduled()` processor statistics on current units to be processed, send daily aggregates and be used as Supabase Free active enabler query (avoiding 7 days of idle autosuspension); All Worker databases access the mandatory `cloudflare/db.ts` request `max: 1` Hyperdrive connection pool.
+
+---
+
+## Function 7: Standardized Event Bottom (Transactional Outlook + OCEL 2.0) and AI Training Dataset Export
+
+**Closed-ring objective**: to construct a zero-out OCEL 2.0 object-oriented event log through the Service Outbox, to support the fellows in the double-blind review of the reasons for returning the modifications/corrections, the Cohen's $\kappa$ and the export of standard AI training data with complete Datasheet.
+**Contribution interface**: `POST /api/v1/research/telemetry`, `POST /api/v1/research/handover/codings`, `GET /api/v1/research/datasets/export`
+
+### Front-end UI and interactive change point
+1. **Client-end interactive and abnormal telemetryer**:
+   - The local telemetry queue is written at the step-step shift of the form, the mandatory stop, the offline, the slow request (`>= 1500ms`), the interface error reporting, the exposure of the check card MRT and the sampling of subjective questionnaires (Face `1..9`, Tired `1..7`) at the node of the sheet, and the by-run batch is reported to `POST /api/v1/research/telemetry`.
+2. **Research Platform, Two Blind Encoded and Exported Data Set view**:
+   - Provides returned sample modification/correction console: Fellows independently mark `humanTheme` and `humanReasonCode`, file and then cross-reference the workers AI (`@cf/qwen/qwen3.8-27b`) classification and original references and tick `aiQuoteVerified`, with a real-time display of sample volumes and manual-AI consistency factors for Cohen's $ \\kappa.
+   - Provides a key to export `ocel2`, `correctionTriples`, `episodes` JSON data pack and accompanying Markdown/ JSON `Datasheet`.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add table `domain_events_outbox` (columns `id uuid PRIMARY KEY`, `schema_version integer NOT NULL DEFAULT 2`, `event_type text NOT NULL`, `case_id uuid`, `actor_user_id uuid`, `actor_role text`, `objects jsonb NOT NULL`, `attributes jsonb NOT NULL`, `occurred_at timestamptz NOT NULL DEFAULT clock_timestamp()`).
+   - Creates a standard view of the database `v_ocel2_events` to the `v_ocel2_objects` to map the five categories `case`, `quotation`, `invoice`, `photo`, and `staff`.
+   - New/extended `research_double_codings` (columns: `target_id uuid PRIMARY KEY`, `target_kind text NOT NULL CHECK (target_kind IN ('returnItem', 'correctionTriple'))`, `human_theme text NOT NULL`, `human_reason_code text NOT NULL`, `ai_theme text`, `ai_reason_code text`, `ai_evidence_quote text`, `ai_quote_verified boolean`, `coded_by uuid NOT NULL`, `coded_at timestamptz NOT NULL DEFAULT now()`).
+2. **Serious end-of-service privileges and pseudonyms**:
+   - All research interfaces force dual validation of valid employee sessions and `staff.phone === env.RESEARCH_ADMIN_PHONE`.
+   - `RESEARCH_PSEUDONYM_SECRET` is used to export data using the HMAC-SHA256 map to generate a fixed research code, completely removing the client ' s name, telephone, door sign, signed assets and unsensitized free notes.
+
+---
+
+## Closed Ring 8: Three-tier revision of Research Station (L1 Overview this week L2 Process Map and Control Chart L3 Research Laboratory and Shadow Risk Model)
+
+**Closed-ring target**: restoration of background fault defects on the research page, one synchronous go-live L1 overview this week with L2 flow maps/control maps (real-time real-time straight runs in Worker), bringing complex regression and shadow risk models to L3 research laboratories (offline Python snapshot driver).
+**Contribution interface**: `GET /api/v1/research/overview`, `GET /api/v1/research/process-map`, `GET /api/v1/research/laboratory`, `POST /api/v1/research/snapshots/refresh`
+
+### Front-end UI and interactive change point
+1. **Global background fixes and four columns clear navigation**:
+   - Fixs the style defects of displaying the grey bottom after `app/research/studio.module.css` page height exceeding `900px`, the flat topbar navigation is `本周概览（L1 默认首页）`, `流程地图与监测（L2）`, `研究实验室（L3）`, `交接编码与导出`.
+2. **L1 Overview of the week (default front page)**:
+   - Top**Data health section**: effective coverage during display, inclusion of service units, response rate to subjective questionnaires and alarm for missing items.
+   - **4 Arctic Star indicator card**(first pass rate, median time for submission of confirmation, median time for on-site invoice, return of correction unit over time): all measured by real natural passing time, with an ECharts 8 week sparkline fold and ring-to-clip badge.
+   - **“Finder this week” white-language summary card**: Up to 3 structured natural language insights, each with a sample volume `n` and evidence strength tag.
+3. **L2 Process maps and statistical monitoring (one issue synchronized on line)**:
+   - Draw **DFG directly following flowcharts based on React Flow**: displays node stop odds, displays flow times and natural medians time; Auto-mark oranges with the slowest edges, red tag `维修部覆核 → 待师傅补充` back and reroute; Click on either side to slide out of the drawer to show Top 3 returning the change cause, the high frequency problem field and the de-sensitization case number.
+   - ECHarts-based **Weekly Return Revision Rate SPC `p-chart` Control Chart**(containing `CL`, `UCL`, `LCL`, Red Point Alert and `n < 20` Accurate Two Control Fiction Line Marks) and **Handover Cycle Kaplan-Meier Survival Curve**(Face-based display of unrecognized right deleted samples).
+4. **L3 Research Laboratory (default folding of advanced model parameters)**:
+   - Replace the original H1-H4 “Support/not support” binary conclusion with **sample collection progress bar + word effect interval + post-probability of the Bayes stratification model **.
+   - Display **LightGBM + SHAP Returning Change Risk Shadow Model Evaluation Card**: contains current delivery status (`shadowOnly` or `mrtArm`), AUC, Brier Score, calibration curve and global Top SHAP risk characteristics.
+
+### Backend Data and Logical Change Point
+1. **Database change**:
+   - Add new snapshot form `analytics_snapshots` (column: `id uuid PRIMARY KEY`, `range_from date NOT NULL`, `range_to date NOT NULL`, `exclude_test boolean NOT NULL`, `algo_version text NOT NULL`, `laboratory_payload jsonb NOT NULL`, `computed_at timestamptz NOT NULL DEFAULT now()`, the only binding `(range_from, range_to, exclude_test)`).
+   - Add a new shadow projection form for `shadow_risk_predictions` (column: `id uuid PRIMARY KEY`, `case_id uuid NOT NULL REFERENCES cases(id)`, `submission_round integer NOT NULL`, `model_version text NOT NULL`, `predicted_return_prob numeric(5,4) NOT NULL`, `top_risk_fields jsonb NOT NULL`, `actual_returned boolean`, `shown_to_worker boolean NOT NULL DEFAULT false`, `predicted_at timestamptz NOT NULL DEFAULT now()`).
+2. **Double-layer computing engine and shadow model cold starter protection (adaptation of Cloudflare Workers CPU limits)**
+   - **Tier-1 real-time light engine (run in Cloudflare Worker)**: `GET /api/v1/research/overview` and `GET /api/v1/research/process-map` calculates the Arctic Star KPI, DFG border time-consuming, precise two-modern `p-chart` control limits and experience in Kaplan-Meier curves, responding to time-consuming `< 50ms` in real time without the need for external resident service.
+   - **Tier-2 Offline Depth Analysis Script (`scripts/compute-research-snapshot.py`): **: Run `PyMC` layer Bayes sample and `LightGBM + TreeSHAP` mass shadow reasoning and model assessment by direct connection to Supabasse PostgreSQL (`sslmode=verify-full`) via GitHub Actions time missions or local research commands, and write the results back to `analytics_snapshots` and `shadow_risk_predictions`; `POST /api/v1/research/snapshots/refresh` supports writing to refresh request queues or trigger Webhook.
+   - **The cold-starter door ban has been finalized**: during the closed historical sample `< 200` single, or validation set `Brier Score > 0.20`, or `AUC < 0.70`, the system is locked into `deploymentMode = "shadowOnly"` by hard-coding (the only background recording predictive probability and SHAP factor, technician zero display, zero perception, preventing uncorrected models from disrupting on-site operations or polluting MRT experiments).

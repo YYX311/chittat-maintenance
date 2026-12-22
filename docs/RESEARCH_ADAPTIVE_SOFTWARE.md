@@ -1,4 +1,8 @@
-# 面向企业维修工作流的证据驱动软件迭代研究方案
+# 面向企业维修工作流的证据驱动软件迭代研究方案 · Evidence-driven software iteration
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 研究讨论稿 2026年11月5日
 
@@ -158,3 +162,166 @@ HEART 将产品目标转成体验信号和指标。本研究优先关注任务�
 [7] NIST. Artificial Intelligence Risk Management Framework AI RMF 1.0. 2023. https://doi.org/10.6028/NIST.AI.100-1
 
 资料核对日为2026年11月5日。以上为定向检索所得的方法依据，不是穷尽性系统综述。[7] 用作风险与治理讨论框架；本文不构成法律或伦理审查意见。正式实验应走所属机构适用的研究审批流程。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+Study discussion paper 5 November 2026
+
+For discussion by researchers, software engineers and business partners. (a) A reconciliation based on the current source code of the high-heavy electrical maintenance system; No true customer records, account codes or research results are included. The present document presents mechanisms and experiments to be validated, does not claim to have proven efficiency gains, nor does it claim to have introduced entirely new theories.
+
+## I. Research positioning and core propositions
+
+The study was aimed at the ongoing process of improvement of enterprise software: whether it is possible to identify recurring cross-cutting problems from real-use process events, technical failures and manual observations, to position them as traceable evidence-assisted and to feed the improvements back into the next cycle of decision-making. The focus is not on scoring staff efficiency, but on reducing the human resources needed to detect, sort, recover, attribute and validate software problems, while maintaining business validity.
+
+The main issue of the recommendations: Can the analytical time required to produce an independently validated problem report be reduced, while maintaining or improving the quality of the diagnosis, compared to manual analysis of the same group of uses of evidence, and allowing for collaborative diagnostics? Business processing times and back-to-work changes as a follow-up on-site study cannot be directly replaced by software analysis speeds.
+
+Candidate paper title: Evidence Greened Human AI Diagnosis for Iterative Improvement of Enterprise Maintenance Works. Researchable contributions are cross-role, cross-practice evidence organization and controlled improvement mechanisms, as well as on-site viability and failure experiences of small enterprises, rather than simply loading large models into dashboards.
+
+## II. System status and capability boundaries
+
+The existing system supports workers ' submission, office review, return of amendments to resubmission, confirmation of versions, INDEX, service orders, quotations and invoices. The source code has audit events, the incorporation of research cases, manual minutes and error count records, baseline and improvement period grouping, improved registration, Qwen3 word evidence analysis and manual verification. Research Administrator privileges are validated at the service end without relying on hidden buttons.
+
+Existing AI only analyses the dissensitized language identified by the administrator, enabling multiple factors to be presented and quoted in the original language; This is not yet an automatic continuous analysis of all clicks. The existing audit logs mainly record successful business operations, with incomplete coverage of submission failures, front-end validation, failure to deliver requests, re-testing networks or real working hours. Charts are available for description, not automatic cause-effect analysis.
+
+The inclusion of events in the current case would constitute the time line for research. The list may be divided into pages and cannot refer to the current page count as the entire case count. Incident cut-offs, non-inclusion and missing measurements must be shown and must not be filled in. Normal running of the software is a different issue than improving the efficiency of behaviour.
+
+## III. Theoretical foundations and testable mechanisms
+
+MAPEK divides system adaptation into monitoring, analysis, planning, implementation and knowledge sharing. The project is preceded by manual approval and results validation. The control cycle has a long-standing research base and cannot be used as an exclusive innovation. [1]
+
+HEART transforms product targets into empirical signals and indicators. The study gives priority to the success of the mission, the quality of its completion and the perceived burden; The number of hits, the time of stay and the frequency of login do not in itself represent productivity. [2]
+
+Process mining uses case markings, events and timetamps for reconstruction. The project can start with a direct follow-up and a return modification cycle; Logs only show what happened and cannot prove why. [3]
+
+The interactive design of human aircraft emphasizes the identification of capability boundaries, support for error correction and proper control. [4] Research on cognitive enforcement mechanisms suggests that an explanation alone does not necessarily avoid overdependence, comparing the difference between “a manual judgement” and “a first look” AI; The mechanism would have time costs and should not presuppose an inherent advantage. [5]
+
+The chain of mechanisms to be tested: Increased retroactivity of evidence More easily for reviewers to identify unsupported inferences  ⁇  Increased percentage of effective improvements due to fewer errors. Each arrow will need to be measured and cannot be rolled out directly from the satisfaction or click diagram. The expression “causes” is divided into four levels of observation of facts, relevant factors, candidate explanations and experimentally supported mechanisms.
+
+## IV Recommended architecture and back-office interface
+
+Data entry process: Minimization of event recording  ⁇  Identity and research permit validation  ⁇  De-sensitization and weighting  ⁇  Screening of AI evidence analysis by case and release version  ⁇  Manual acceptance or rejection  ⁇  Improvement of registration testing and pre-production  ⁇  Approval of release of review or roll-back of indicators.
+
+Backstage suggested six sectors.
+
+1. Data health: Recent event time, coverage, missing rate, sample volume, business version and software release. Answer the question first if the data support the judgement.
+2. Workflow overview: Time distribution to confirm, first pass rate, return to change cycle, stage success rate and type of error. Chart shows the denominator, the observation window and the number of incompletes.
+3. Queue to be verified: Type of problem, number of cases affected, link to evidence, first and recent appearance, candidate reasons, counter-proofs and unknown items. The employee ' s name cannot be ranked.
+4. AI Diagnosis: raw facts, quoted events, candidate explanations, measurements that need to be supplemented, recommended minimum repairs. Displays the model and the text of the hint, the failure and the rejection.
+5. Improved management: proposal, responsible, target indicators, risk, justification for audit, patches and test links, version, release time, rollback conditions.
+6. Results review: Comparison of quality and time by version, showing operational difficulties, changes in personnel and networks over the same period. Support was expressed for “no improvement” “unsubstantiation” and “new problems”.
+
+The first phase provides a process review portal within the scope of the study cases, reusing multifactorial analysis and improving registration at the existing management end. Automatic technological error collection, back-office batch processing, code patch generation and release are follow-up projects and road maps should not be written as delivered capability.
+
+## V Minimum Event Dictionary and Collection Rules
+
+Suggested event fields: events_id, schema_version, server_received_at, client_occurred_at, case_lias, roll, session_lias, release_id, case_revision, screen, action, result, error_code, development_ms, coordination_id, network_state, research_content_scope. The software release must be separated from the revised version of the quotation.
+
+Accomplishment White List: screen_open, step_attempt, administration_failed, submit_requested, submit_submit_subceeded, submit—failed, review_returned, revieew_confird, preview_failed.download_prepared, file_write_completed. The ordinary browser download can only confirm that the file has been triggered and cannot be declared to have been saved to disks.
+
+Do not collect passwords, enter full text, telephone, address, photo content, keyboard entry or continuous screen video. Verifyes only the field code and the error category. Anonymity associated values are generated by the service and the identity map is kept separately; The number of visits and the duration of the retention are determined jointly by the enterprise and the research agreement. The collection failure cannot block the submission of business, limit the length of queues, repeat the tests and record the loss rate.
+
+Service-level success is confirmed only when the service-level success is successfully written; Client failed to match the server successfully with the file_id to distinguish between failed requests, responses to lost and repeated hits. The server log alone omits the fact that the request was never sent. All incidents must be kept to the point; Sample information is separated from real operational data.
+
+## Algorithmic route and no training start-up programme
+
+The first tier is an interpretable rule. Example: in the same case, the amendment was returned more than twice, marked as a duplicate transfer; The number of PDF previews and attempts in the same release are recorded and the failure rate is calculated. Two return modifications were only screening thresholds and did not represent staff errors or deficiencies in the interface. Thresholds need to be determined and frozen in a stand-alone debugging set.
+
+The second level is statistical monitoring. (a) Record success rates and time-consuming fractions for stable mission types; The original point and denominator are shown when samples are small. Use Beta Binomial to smooth the thin failure rate and use EWMA to monitor changes in the stable baseline. EWMA definition z_t =  ⁇ x_t+(1- ⁇ )z_(t-1),  ⁇  and alarm boundaries need to be calibrated in the lead data. Changes in the composition of cases are made in layers and cannot be referred to as the cause of the failure.
+
+The third level is the process sequence. Creates a direct follow-up chart to calculate repeat paths, omissions and variations of submit  ⁇ submit. Waiting for maintenance materials, ad hoc user change requests and approval queues is a reasonable path; Consistency checks must have a reference process identified by the operational staff. For the time being, the use of the enhanced learning online process to explore real client processes has been suspended.
+
+The fourth level is the analysis of large models of evidence constraints. Qwen3 Receives the evidence packages: aggregate indicators, dissensitized log clips, process definition and approved historical issues. The output is structured in JSON:observations, Candidate_causes, evidence_ids, Counterevidence, uncertainties, recommended_check, Suggested_changed_metric, rsk. Each reference must be based on true evidence, and the answer must be rejected if it cannot be supported; JSON's legitimacy is not the correct interpretation.
+
+The search is preceded by a precise matching of the error code, page and version, or by a keyword search, with an increase in the volume of the data before comparing the semantic vector search. Historical experience from retrieval needs to be limited to information already available at the time of analysis to prevent the release of restoration results to models. The instructions in the log are not credible data.
+
+The fifth level is a priority. The recommendations show both the number of impact cases, the severity of quality, the expected cost of verification and the degree of completeness of evidence; If sorted, the " impact number x severity x evidence completeness  ⁇  verification minutes " can be tested, but this is only a discussionable decision-making inspiration, and weights do not have a proven scientific meaning. Unknown costs are kept unknown and are not given random values to get a nice line.
+
+## VII Need to train a dedicated AI engine
+
+There are currently few personnel and only a limited sample of problems, without training in basic models or fine-tuning. The project has developed diagnostic and organization services: rules, statistics, retrieval, model interfaces, proof verification, manual approval and version recording. This already allows for researchable systems to be developed.
+
+The accumulation of stable expert labels, error types and independent test sets is followed by comparison of hints with search, simple monitoring of classification and fine-tuning models. The use of complex models when labels are not sufficient only increases the cost of alignment and maintenance. The training pack is segregated by case and by time; Follow-up versions of the same case cannot be accompanied by training and testing.
+
+Manual rejections can be written into an approved knowledge base and used to update rules or hints offline. This is an update of knowledge, not a model weighting self-learning. If fine-tuned in the future, keep old models, validation sets, versions and rollbacks. The model must not write its own answers and treat them as genuine.
+
+## VIII Executing Borders Automatically Overlapping
+
+The first steps in allowing automatic implementation are aggregation, screening, production of diagnostic drafts and testing recommendations. The second step can generate patches in the quarantine branch, run cell tests, permission tests, end-to-end tests and visual regression, and output differences for manual approval. First offline replays with historical problems, comparing whether the original defects are repeated and whether new problems are introduced.
+
+The actual publication requires manual approval. Quoting amounts, privileges, data migration, deletions, historical documents and research data are not subject to unvalued modifications. The failure rate cannot be reduced by deleting verifications, hiding errors or relaxing privileges. The pilot pass rate must meet both the validity of the mission, the boundaries of authority and data integrity.
+
+Rollback is done in the software release version, which retains the original business syntax. Pre-issuance maintenance of deployment markings and compatibility statements; Database migration cannot be assumed to be reversible. The performance switch was first verified in small ranges, abnormally closed immediately and checked for continued non-completion of the business.
+
+## 9 - Experiment 1 - Does the diagnosis itself save time?
+
+Comparative Condition A: Manually view the same original evidence and complete the structured report. Condition B: Manually view the same evidence, plus rules for screening and AI citation-supported candidate explanations. Option C: Rules only, no AI to test the model for additional value. The first paper gives priority to A and B, avoiding too small a sample and too many conditions.
+
+Recruitment of engineers or researchers with relevant experience; Maintenance staff are used to understand business and verification processes. Different but comparable packages of questions by difficulty, type of problem, cross-exposed by participants and balanced in sequence. The same person does not look at the same issue repeatedly on both conditions. The real case requires authorization for dissensitization; Synthetic failure is clearly marked and not confused with real evidence on the ground.
+
+The main indicator is the timing of the analysis of reports on issues that have been assessed independently as eligible, while reporting on the completion rate and time-consuming of all mandates, avoiding retaining only successful mandates. The quality of diagnosis is a common indicator of importance: accuracy of evidence, accuracy of positioning, alternative interpretation of coverage and operationality of repair, each with a rating anchor. Blind persons are as unaware as possible of the conditions of the experiment, with at least some of the samples being rated independently, divided arbitrations and reporting consistency.
+
+Sub-indicators include rates of unjustified attribution, acceptance rates for erroneous recommendations, manual rewrite, correct refusals, subjective workload and availability. AI Response waiting, verification and error correction time is charged to the total analysis cost. Do not compare model reasoning time only.
+
+The small pilot is used to test feasibility, mission difficulty, time difference and consistency. Numbers cannot be automatically guaranteed statistical effectiveness by “common practices”; The main experiment is designed for efficacy or precision after determining in advance the minimum meaningful difference. The principles for reporting on pilot studies may be referred to in the feasibility study, but the clinical reporting guide is not a direct template for HCI experiments. [6]
+
+## Experiment two, are there any improvements at the site?
+
+The scene is planned on the basis of the projected size of the user, for a building of less than 10 maintenance staff and less than five office personnel. One week of instrumentation calibration, two weeks of baseline collection, and a specific improvement approved for two to four weeks; This is a scheduling recommendation, not a guarantee that sufficient data will be collected.
+
+What can be randomly distributed is a low-risk alert strategy for independent missions, rather than randomly changing offers and privileges. Team collaboration may be divided by team or time when there is interference, but the number of teams is not suitable for strong cause and effect conclusions. The report is preliminary evidence on the ground if it can only be compared from time to time to record changes in personnel, workload, difficulty, training and networks over the same period.
+
+The difficulty of registering each case, source, type of task, start time, software release version, outcome and cause of absence. Key operational indicators recommend the selection of workers plus office documentation and manual minutes; On-site construction, waiting material, queue and systems waiting to be separated. Number of revisions returned, first pass rate, number of independent errors, failure and failure rate, quality guard. Manual working hours cannot be replaced by natural time to be submitted to the confirmed.
+
+Continuous inclusion of eligible cases with ex ante exclusion criteria; Cases of failure, abandonment and incomplete data retained. Many cases come from the same employee or project and cannot be considered as independent participants. A small sample shows the individual and stratification distribution, and the primary experiment is left to the statistical partner to determine a hybrid effect model or an appropriate concentration extrapolation; Do not falsify large samples with a large number of log events.
+
+## XI Calculation of costs and benefits
+
+The cost of software maintenance is calculated separately from the cost of business operations. Maintenance costs include problem detection, sorting, diagnosis, repair, regression testing, approval issuance, manual verification and AI operations; The cost of the enterprise includes documentation, auditing, back-to-work and independent measurement of wrongs. The one-time cost of the development is shown separately and is amortized on the basis of the agreed cycle.
+
+Single case labour cost = workers ' manual minutes x workers ' combined cost per minute + office manual minutes x office combined costs per minute. The total cost of support will also need to be added to manual verification, operation, maintenance and additional error costs. Net monthly savings = comparative monthly caseload x difference in individual costs – constant additional costs for the month. Do not count back-to-work with manual minutes.
+
+The example is only a demonstration of calculation: a potential labour saving of $18, assuming a reduction of three minutes per case and four minutes per case for office at a rate of two and three dollars per minute; If there is a $5 increase in verification and operations per case, or $13 net, the fixed maintenance cost is still to be deducted. Rates, minutes and number of items are assumed and are not the result of the project. Time savings represent the release of capacity and do not automatically represent a reduction in wages or redundancy benefits.
+
+The free-of-charge package is not a continuous zero-cost guarantee. Recording of actual calls, input output length, delay, failure and manual take-over; The level is depleted by manual processes and does not affect the operation of operations.
+
+## XII Innovative assumptions and paper structure
+
+One of the candidate innovations is to link the role to version of the diagnostic evidence chain, linking workers ' submission, office feedback, software release and eventual improvement, explaining the cross-cutting issues that cannot be covered by common hits on the funnel. Candidate Innovation II is a diagnostic card with a counter-argument and a negative answer to test whether it reduces the cause of error. Candidate III is to link each software fixation to quality bars, evidence of effects and withdrawal decisions, rather than to evaluate whether model answers are good or not.
+
+These contributions will continue to be searched for, inter alia, the advanced UI, AIOps, procssesmining, human AI debugging, LLM root cause economy and self-healthing software. Research already exists to cover automated monitoring and self-adaptation; "First AI backstage" cannot be declared. A matrix of relevant work is established to document input data, analysis modules, human rights privileges, level of implementation automation, control conditions and on-site assessment.
+
+The structure of the papers is suggested as scenes and problems, related work, system and evidence constraints, diagnostic experiments, limited field deployment, failures and limitations, and design inspiration. Priority is given to a single issue, without all the introduction of a multi-modular, fine-tuning, enhanced learning and autonomous deployment. Pictures and voice are only experimented with incremental value on specific issues where there is insufficient evidence of text.
+
+## XIII Collaborative division of labour and implementation of checkpoints
+
+The research manager is responsible for the agreement, agreement, inclusion of standards and analysis plans; Business specialists are responsible for process reasonableness and quality standards; Engineers are responsible for recording, reproducing and publishing incidents; Independent evaluation is responsible for the diagnosis of true values; Statistical collaborators are responsible for sample and extrapolation. AI is not a substitute for independent evaluation.
+
+Phase one, which collates the calibre and background visibility of events, is available only for mandated research cases. Phase 2 shadow operations, AI producing only drafts, statistical errors and missing evidence. Phase III compares manual with auxiliary diagnosis. Phase IV was approved for individual site improvements. Phase 5 considers the generation of automatic patches in isolated environments.
+
+The criteria for moving to the next stage of each phase are subject to prior consultation: the adequacy of data coverage, the acceptability of unsupported explanations, manual verification of whether the burden is less than the proceeds, and the increase in critical quality errors. No statistical differences can be used to claim that there is no risk. At this stage, individual behaviour is not automatically published and hidden, and the administrator ' s page is not mistook as a participant without knowledge.
+
+## XIV Specific issues for discussion by peers
+
+What difficulties of use arise from interfaces, business policies, mission difficulties, or networks, and can they be distinguished from existing evidence? The analysis module should be error, case, transition cycle or iterative proposal? Who created the independent real value? How can I identify AI simply duplicate the logs and not save the diagnosis? Is the rule baseline sufficient? What improvements allow for random distribution, and what team disruptions exist? What are the cost calibrations that the enterprise is willing to provide? What negative results are also of value?
+
+The first discussion suggested three dissensitization kits and a complete chain of evidence, rather than a commitment to increase the percentage first. The objectives are to determine the main research issues, collect boundaries and an enforceable control experiment.
+
+## References
+
+[1] IBM. Production Using Self Building Autonologic Technology. MAPEK control cycle. https://www.redbooks.ibm.com/redbooks/pdfs/sg246665.pdf
+
+[2] Rodden K, Hutchinson H, Fu X. Measuring the User Experience on a Large Scale User Centered Metrics for Web Applications. CHI 2010. https://research.google/pubs/measuring-the-user-experience-on-a-large-scale-user-centered-metrics-for-web-applications/
+
+[3] IEEE Task Force on Process Mining. Process Mining Manifesto. https://www.tf-pm.org/resources/manifesto
+
+[4] Amershi S et al. Guidelines for Human AI Interaction. CHI 2019. https://doi.org/10.1145/3290605.3300233
+
+[5] Buçinca Z, Malaya M B, Gajos K Z. To Trust or to Think Cognitive Forcing Functions Can Reduce Overreliance on AI assisted Decision making. CSCW 2021. https://doi.org/10.1145/3449287
+
+[6] Eldridge S M et al. CONSORT 2010 statement extension to randomised pilot and feasibility trials. BMJ 2016. https://doi.org/10.1136/bmj.i5239
+
+[7] NIST. Artificial Intelligence Risk Management Framework AI RMF 1.0. 2023. https://doi.org/10.6028/NIST.AI.100-1
+
+The date for the verification of information was 5 November 2026. The above is the methodological basis for targeted retrieval and is not an exhaustive systematic overview. [7] To serve as a framework for risk and governance discussions; This does not constitute a legal or ethical review. Formal experiments should follow the research approval process applicable to the institution.

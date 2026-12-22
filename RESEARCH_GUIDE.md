@@ -1,4 +1,8 @@
-# 私人研究工作台与实验操作
+# 私人研究工作台与实验操作 · Research workspace and experiment guide
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 ## 入口和权限
 
@@ -71,3 +75,79 @@
 ### 研究可视化
 
 流程概览包含双方平均人工用时、平均资料错漏的零起点条形图，可按难度和测量方式筛选；筛选写入当前网址。每图标明有效样本与缺失数，零与未知分别显示。分组均值按实际有效样本加权，不把组均值直接平均。案件完成情况图覆盖整个实验，旁边有各状态的数字，不受前两图筛选影响。均值图不呈现个案分布或置信区间，不能用作显著性或因果证据；正式统计应使用脱敏导出数据。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+## Access and Permissions
+
+Open `/research` directly and log in with your only account number on the exclusive login form. Support is also provided for existing log-in on the same page of the business website. There is no research portal for normal operating navigation. All research API calls getStaff to verify valid employees, recheck `RESEARCH_ADMIN_PHONE` service end, and the manager role does not automatically get permission. Rejects all people when not configured. Do not lend the administrator account to be tested.
+
+The existing database migration order is operated prior to deployment and the new migration `007_research.sql` is only added to the study form and does not rewrite the business records. Configure `RESEARCH_ADMIN_PHONE` in the server's private environment variable in complete +852 format for authorized cell phone numbers; Locally use `.env.local`, Cloudflare use wrangler secret. Do not write passwords in documents or Git.
+
+## Measured range achieved
+
+- (b) Creation of experiments: first to write research questions, comparative conditions, key indicators and improvements; (a) Be included in the case only after the beginning; No additional observations can be made after storage.
+- CT-MNA numbers were used to proactively include cases, confirm licensing records, mark baseline/improvement periods and pre-evaluating difficulties. The current grouping is manual,**not distributed at random**.
+- Successful business events that have been included are from existing audits and do not collect keyboards, cameras or hidden continuous monitoring. Historical events are not retroactively accounted for and old cases do not amount to complete processes.
+- Each party is filled in by the observer time or personnel return. Empty value is unknown, not zero. It is known that it will take only a few minutes to fill in 0. Physical maintenance work, queuing and system waiting should be recorded separately in the observations, and the length of page opening should not be considered a labour cost.
+- Additional observation versions for each amendment, with the latest version of the interface statistics; Export to retain all versions. The official analysis is based on the latest available information on each case and the revised version cannot be considered new.
+- Record failures, incompleteness, independent quality rating and manual reasons. There is no automatic productivity rating, automatic causal extrapolation or automatic learning.
+- Data transfer includes study aliases, subgroups, observations, versions, AI classifications and model versions, as well as a stable human code and event time line within the study; No name, cell phone number, address or free text are exported. Timelines are repeated in different observation versions and analysed on a case-by-case basis. Research data still need to be kept confidential, and aliases do not amount to being unidentifiable.
+
+## AI
+
+The "AI Improvement Assistant" at the top of the research desk reads aggregate indicators of the current date range and produces a recommendation for improvement and acceptance. Maintains the table displays the offline hint of the rule in stage B. The cloud uses `@cf/qwen/qwen3.8-27b` of Cloudflare Workers AI, an alternative model recommended by Cloudflare for Qwen3 30B, which is about to go down. After verifying the account free plan, configure `RESEARCH_AI_ENABLED=1` via Wrangler secret. If the same model is to be called in the local Node environment, `RESEARCH_AI_ENABLED=1`, `RESEARCH_AI_CLOUDFLARE_ACCOUNT_ID` and `RESEARCH_AI_CLOUDFLARE_API_TOKEN` with Workers AI privileges are configured in the server-end environment file and restarted. Could not close temporary folder: %s
+
+Each observation can be analysed by the administrator by means of an active click to confirm that the text is dissensitized and allowed to be processed. Only this observation field is sent, and no person identification, customer information, photographs, manual classification or qualitative reference answers are sent. The model only categorizes the reasons for return to work and refers to the original language; Service end check for classification count and references,**references do not prove correct.**No evidence to output unknown. Saves the model name, the text of the hint, the entry of the Hash and the results. The results of the same observation were successfully analysed and reused; An additional observation version is required to amend the evidence.
+
+The application of up to 100 requests per day (UTC 00:00, Hong Kong 08:00 reset) has also failed to count, without automatic re-testing and a no-pay model. The free amount of the Cloudflare Free account is full account sharing; The service provider may have been pre-empted or depleted, and therefore 100 times the ceiling was applied instead of the available level of assurance. 2000 input token + 500 output token approximately 24.49 neurons at official current prices; The 10000 neurons theory is about 408 times, but input length, reasoning output, other calls and restrictions change the result. Do not change the model or hint version in the official experiment.
+
+The current model is only text-processing and is part of the text evidence analysis and cannot be written as a multi-modular study or ongoing training of a completed picture.
+
+## One pre-enforceable test
+
+1. (b) The establishment of a “synthetic data exercise” experiment; Test case validation for inclusion, time line, observation, AI, read and export after re-entry. The exercise was separated from the official information.
+2. (b) Determination with companies and mentors that the research involves only the exchange of information and that employees know about it and can refuse to do so; Clear data retention and withdrawal processes and complete the research and clearance required by the institution. The management interface hides that research collection is not confidential to participants.
+3. Establish a formal experiment to pre-empt the main problems. For example, “Can the model correctly identify the reasons for returning to work”; First, we divide missing information, changes in requirements, technical malfunctions, others, unknown. Allows the real cause to be complex, before recording it and consulting the code.
+4. A code manual to observe a small number of complete cases. (b) Recording of start/stop times, manual minutes, waiting, difficulty of the case; The independent evaluation should indicate the answer based on complete evidence and should be completed before the AI results are considered as far as possible.
+5. Development cases and evaluation cases to be used to adjust the alerts are separated. The same case and its revision must be brought together in the same pool. Owing to the small number of personnel, the same person ' s multiple records could not be tested as independent.
+6. After a fixed model and tip, the classification accuracy rate, the error per category and the unknown ratio are analysed in the case of the assessment of the reservation. Your own amendment cannot be considered as independent. (b) If assistance from the evidence interface A/B is studied, separate verification experiments with the same initial AI classification, difficulty balance and sequence balance are arranged; The subsequent station itself did not achieve the A/B test interface.
+7. The first round involves finding an actionable process problem, such as “the difficulty of matching equipment with work projects”. and the company decided on a specific improvement to be included in the next pilot programme; Maintaining stability of other major processes.
+8. The collection of improved-period cases with similar difficulty and staffing close to each other compares the manual minutes and quality of the parties while retaining failures and incompleteness. The current comparison is of a prima facie nature and cannot be independently demonstrated as cause or effect.
+9. Number of reported personnel, number of cases, rate of missing, model errors, cases of failure, time changes between workers and offices. If the work is simply transferred from the office to the worker, it should be so stated.
+
+## Reporting to the company
+
+Each round delivers only one page: the observed problem  ⁇  evidence  ⁇  a process modification  ⁇  mass and time-consuming changes  ⁇  limits and next steps. No validated AI guess mark " to be verified " . Don't rank employees in the backstage of research.
+
+## Deployment of receiving and inspection
+
+Run `npm test`, `npm run typecheck`, `npm run typecheck:cloudflare`, `npm run build:vinext`; After the migration, the API is used to validate the research with a regular employee and the data is remountable with an administrator. Try cloud-based AI first with synthetic de-sensitization text and check the Workers Free project; No promotion fees may be paid. AI observations can be kept when they are not available.
+
+Official basis (2026-09-28 check):
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/
+- https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/
+- https://developers.cloudflare.com/workers-ai/platform/data-usage/
+- https://ai.google.dev/gemini-api/docs/available-regions
+
+
+## Multifactor Workstation (second edition)
+
+Access continues to be automatic using one ' s own account, and the research entrance is not shown on the public login page. New migration `008_research_factors.sql` adds manual verification and process improvement history without rewrite of business documents.
+
+1. Overview of processes: Shows two issues of latest observations and the number of times they are returned after incorporation. (a) A table showing the difficulty and the measurement method, which allows for separate observations of the timing and personnel returns; Only a complete measurement of the average entry time of the two parties was obtained.
+2. Case evidence: Click on “See the time line” to see four multifactorial evidence cards. The first submission to the first confirmation is time-consuming, including waiting and non-working periods. (b) When no stop-evening event or time line is available for calculation; The number of corrections returned is not the number of errors made by personnel.
+3. Multifactors AI: Qwen3 tip version `rework-factors-v2` can raise 1 to 5 possible factors with quotations and questions to be verified. Only observational text identified by the administrator as dissensitized is processed, and system events and manual ratings are not automatically sent to the model. The result of the old version is retained as it is, and is not automatically recalculated. The output length limit should be changed to 1024 token, with a single depletion likely to be higher than the old version ' s estimate; A maximum of 100 times a day is applied and is not guaranteed by the availability of the supplier.
+4. Manual verification: approval, partial approval or non-acceptance, with justification. Each additional record is added and the current results of the model are kept in snapshots, model names and hint versions. It is used for the retrospective review process, does not act as an independent evaluation label and does not trigger model training.
+5. Improvement of records: development of improved content, evidence, implementation dates and key indicators. The saving does not automatically modify the business interface, nor does it automatically move the case to the improvement period. (a) Continue to designate the stage for inclusion in the case; New records added when change occurs.
+6. (a) The release of the pilot book 2 retains a multifactor category, manual verification of the history of judgement, improvement of ID/date/indicator; It does not contain quotations, verification of free texts or improved instructions to avoid the inclusion of personal data. The formal analysis is weighted according to the latest observations and the revised version is selected according to time.
+
+The “multi-factors” here indicate a combination of process evidence and do not mean that a multi-variant cause-effect model or multi-modular analysis has been implemented. When sample quantities and designs are inadequate, the causal conclusion of efficiency gains is not exported. No additional observation, verification or improvement of records can be made after the experiment has been sealed.
+
+
+### Research visualization
+
+An overview of the process includes a zero-start bar map of the average time spent manually on both sides, with the average information missing, which can be screened for difficulty and measurement; Filters to write to the current web site. Each chart indicates the number of valid samples and missing, with zero and unknown. Grouping averages are weighted according to actual valid samples and do not mean group averages directly. The case completion chart covers the entire experiment, with numbers for each state, and is not affected by the screening of the first two. The average figure does not show a case distribution or confidence interval and cannot be used as evidence of prominence or causation; Official statistics should use dissensitized export data.

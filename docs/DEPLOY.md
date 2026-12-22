@@ -1,4 +1,8 @@
-# v2 上線手冊
+# v2 上線手冊 · Version 2 deployment guide
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 ## 資料庫與 Hyperdrive
 
@@ -28,3 +32,36 @@
 ## 回滾
 
 先記下上一個 Worker 版本或 Docker 映像，以及當前 S3／R2 綁定。出現回歸時，還原到上一版本並複查 `/api/health`，登入後抽查舊工單和附件。031、032 是向後相容的增量，程式回滾時保留資料表和來源記錄。停用對應 GitHub workflow 可停止快照排程。若已切換 R2，還原前要核對切換後新上傳的物件能在還原的存儲端讀取。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+## Database and Hyperdrive
+
+1. Validate 000-032 on the PostgreSQL first, then move in the official library by number. Existing stations with 030 now require only new 031 (AI code source) and 032 (Cast-line job error code). Check history check with `npm run db:migrate`. If it is confirmed that the existing station is an old verification history contained in existing deployment records, check that 000-030 have been registered and apply `node scripts/migrate.mjs --from=031_research_ai_coding_provenance.sql` incremental.
+2. Hyperdrive was created through the Cloudflare Console to target Supabese PostgreSQL, using a private link certificate and TLS. Fill in the configuration ID to bind the corresponding `HYPERDRIVE`. Keep `DATABASE_POOL_MAX=1`. Node/Docker connects directly with `DATABASE_URL` as listed in `.env.example`.
+3. R2 The test environment uses separate PostgreSQL, Hyperdrive, Worker and storage drums. Replace the full zero example of Hyperdrive ID with `env.r2` for `wrangler.jsonc`, and then create and validate the environment separately.
+
+## Environmental variables and keys
+
+- Set `BETTER_AUTH_URL` for the full HTTPS. The `wrangler secret put RESEARCH_ADMIN_PHONE` is used to place authorized Hong Kong mobile phone numbers in the official Worlder's Secret. Sets `BETTER_AUTH_SECRET` and `RESEARCH_PSEUDONYM_SECRET` that are independent of each other and have at least 32 characters, and retains the values deployed to maintain login and aliases continuity.
+- Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. If created for the first time, generate using `node scripts/gen-vapid.mjs mailto:<服務維護信箱>`. Securely receives the output, depositing the private key in Secret. The existing subscriptions use the original key and are not rebuilt for this deployment.
+- The original station is maintained at `OBJECT_STORAGE_MODE=s3`, setting `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and the current AWS variable name is supported. `env.r2` uses private `PRIVATE_ASSETS` binding.
+- Sets `COMPANY_NAME_HK`, `COMPANY_NAME_EN`, `COMPANY_ADDRESS`, `COMPANY_PHONE`, `COMPANY_PAYMENT_DETAILS` as official PDF header and payment information. The official mode answers 503 if it lacks the necessary configuration, and the log only remembers the name of the variable.
+- Keep `AI` bound. To enable the research encoding of Walkers AI, set `RESEARCH_AI_ENABLED=1` clearly. The model only receives the stored allowed field code and the cause code. The result must be consistent with the enumeration and verbatim quotation of the evidence. In case of failure, a certainty baseline is used. Node Environment, which is not bound by AI, uses the same baseline.
+
+## R2 and attachment authentication
+
+When R2 is required, `npx wrangler r2 bucket create chittat-maintenance-private` is used to create private drums with the specified account number of R2 enabled, or `PRIVATE_ASSETS` to fill the actual barrel name with `env.r2`. Keep public access closed. Test worksheets to verify the addition, reading, deletion and privileges of attachments before considering the switchover of official stations. For existing S3 attachments to migrate, the complete copy must be verified against the repository object key and the storage mode must be changed to the environment.
+
+## Construction, health check-ups and scheduling
+
+1. Execute `npm run typecheck`, `npm run typecheck:cloudflare`, `npm test`, `npm run build` and `npm run build:vinext`. The pre-deployment confirmation of configuration continues to point to the intended Worker. Sets this Git SHA to `APP_GIT_SHA` (`--var APP_GIT_SHA:<git-sha>` for Worker deployment, `--build-arg APP_GIT_SHA=<git-sha>` for Docker).
+2. Request `GET /healthz` after going online. `db` reflects the link check, `r2`, `vapid`, `ai` reflects the configuration status. When using S3 or Node, `r2` and `ai` can be `false` and the status is still determined by the actual necessary configuration. Checking with annexes and research stations that are entered, checked in, read and stored at the end of the operation.
+3. The current Claudflare cron is `0 1 * * 1-6` (Monday to Saturday, 09:00). Runs again in the same compartment, confirming that the AI code does not duplicate and checking `workers-ai` or `baseline` of the source column, and that the manual code has not been rewritten.
+4. GitHub Actions needs to deploy `.github/workflows/research-snapshot.yml` to a trusted GitHub repository default branch. Configure `DATABASE_URL` Secret with `RESEARCH_DB_CA_PEM` if project CA is needed. Manually execute `workflow_dispatch` to check logs, working conditions and research pages. On Monday at 0200 (Hong Kong time), the preset 30-day snapshot and digestion queues will be updated. Successful snapshot shows `ready` on the research page. The failed queue record `failed` and the security error code, last successful snapshot.
+
+## Roll back.
+
+Writes the previous Worker version or Docker image, and the current S3/R2 binding. When returns occur, the previous version is returned and `/api/health` is reviewed, and the old worksheets and attachments are checked on the login. 031, 032 is an increment that is compatible backwards and maintains information sheets and source records when the program rolls back. Disables the matching GitHub workworkflow to stop the snapshot schedule. If the R2 is switched, check that the newly uploaded object can be read at the storage end of the reduction before being restored.

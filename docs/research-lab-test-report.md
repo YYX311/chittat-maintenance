@@ -1,4 +1,8 @@
-# 研究中心上線前測試報告
+# 研究中心上線前測試報告 · Pre-release test report
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 **結論：可以協作審閱，暫緩正式部署及實地取樣。**
 
@@ -62,3 +66,61 @@
 2. 資料收集採階段名冊自動納入。正式使用前核對通知、審批或豁免與撤出安排。另驗證期中新員工、雙設備同時提交、跨日順序、離線佇列及用戶端時鐘偏差。分析不將停頓判為休息、疲勞或工作能力。
 3. 實測可核對項來源及每日第 4 張的覆蓋率。觀察 2–4 週後再決定正式門檻。確定性觸發可能令兩組完全不重疊，增加工單量未必解決。此時應報描述結果，不能宣稱提示降低退回率。
 4. 尚未用可識別的正式資料驗證完整 GEE、覆核人敏感性與聚類 Bootstrap。離線圖表屬分析初稿，未作期刊終稿驗收。詳見[操作與復現步驟](research-lab.md)。
+
+## English
+
+**Ready for collaborative review. Hold deployment and field sampling.**
+
+22 December 2026 · main@d12a002 · candidate 1479c56 · isolated Windows, Edge, Next.js, PGlite and Python 3.12. Cloudflare, production data and the original MCDA tool were unchanged. All work orders were synthetic.
+
+### Results
+
+| Check | Outcome | Scope |
+|---|---|---|
+| npm test | 227/227 | Observation, missingness, reconciliation, export integrity and matrices |
+| TypeScript and Next production build | Passed | Lab route and API |
+| Cloudflare types and Vinext | Passed | Chunks above 500 kB, no live load test |
+| New three-role Playwright test | 1/1 | 14.9 seconds on final run, isolated database and adaptive settings |
+| Existing browser suite | 26/58 initially | 6.5 minutes, 32 failures |
+| Isolated reruns | 14 additional passes | 18 unresolved. No clean full rerun |
+| Offline analysis | 3/3 | Bitwise reproducibility, tamper rejection, threshold checks |
+| Original MCDA d59076d | CSV and Excel passed | Matching scores, limited algorithm coverage |
+
+![Synthetic snapshot response distribution and prompt funnel](lab-smoke.png)
+
+### Evidence
+
+- Fresh migrations 001–038 succeeded. Anonymous requests returned 401 and ordinary staff received 403 for snapshots. Office users could not submit technician decisions. Pilot activation required prerequisite checks.
+- Four submissions produced two first returns, one pending order and one test. The rate was 2/2. One eligible prompt was shown and one was not. Missing effort stayed null. Replaying events inserted zero rows.
+- The technician opened a check card, reloaded and confirmed. The office claimed the order and the review API returned it. After the reload fix the system counted one decision, one display and confirmation as the first response. Blocking research configuration did not prevent submission.
+- Withdrawal changed live counts while the locked pilot retained two records. Formal observation excluded pilot data. Exports omitted test addresses and phone numbers. Free text still requires privacy review.
+- The SVG sizing fix restored charts. Tests checked dimensions, funnel labels and overflow across ten tabs at 390 px. Real phones, PWA and network recovery still need testing.
+- The office editor now prevents discounts above subtotal. Tests scoped duplicate buttons to the confirmation area and checked saved discounts and INDEX totals.
+
+### Browser regressions
+
+Shared temporary data affected some tests. One timing check observed 16,673 ms instead of 5,000 ms and passed on a fresh database. Separate passes covered discounts, periods and recording (3), staff and bulk returns (2), roles, login, layout and transfer (4), retries, validation and focus (5).
+
+| Outstanding | Count | Next check |
+|---|---:|---|
+| workflows.spec.ts | 8 | Lines 6, 126 (both roles), 263, 290, 307, 372 and 458. Repeat with normal timeouts after unsuccessful 16-second runs. Check edits, empty exits, sessions, PDFs, bulk actions, resubmission and location retention |
+| recovery, research-report, research-v2 lines 4 and 65, research, study-collection | 6 | Confirm legacy titles, ABAB and report entry requirements before changing assertions |
+| service-dates, startup-recovery, ui-polish, worker-navigation | 4 | Review notes, recovery, styling and processing versus awaiting review labels |
+
+### Synthetic scaling
+
+| Orders | Expected and observed returns | Aggregate ms | ZIP ms | ZIP bytes |
+|---:|---:|---:|---:|---:|
+| 30 | 6 | 4 | 38 | 15,867 |
+| 300 | 60 | 3 | 27 | 29,722 |
+| 3,000 | 600 | 38 | 96 | 162,178 |
+| 30,000 | 6,000 | 325 | 943 | 1,485,926 |
+
+One in-memory run excluded database, network and browser time. Assertions checked one return in five and one missing rating in three. Python found zero common support in every group and stopped inference. Tables, plots and logs reproduced for 30 orders. Original read_problem and weighted_sum produced [1, 0] in both formats for 300 orders. This checks interchange only.
+
+### Before release
+
+1. Resolve the 18 cases and rerun the entire isolated suite. Verify incremental PostgreSQL migrations, restore, concurrency, snapshot load and Cloudflare memory and CPU limits for in-memory packaging.
+2. Check roster notification, approvals or exemptions and withdrawal. Test new hires, concurrent devices, midnight boundaries, offline queues and clock drift. Never interpret pauses as rest, fatigue or ability.
+3. Measure coverage of eligible checks and the fourth-order trigger for 2–4 weeks before setting thresholds. Deterministic exposure can prevent overlap regardless of sample size. Without overlap report descriptive results only.
+4. GEE, reviewer sensitivity and cluster bootstrap still require suitable formal data. Figures remain drafts. See [reproduction steps](research-lab.md#english).

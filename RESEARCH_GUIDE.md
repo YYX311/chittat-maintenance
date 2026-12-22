@@ -10,6 +10,14 @@
 
 部署前运行现有数据库迁移命令，新增迁移 `007_research.sql` 只添加研究表，不改写业务记录。在服务器私密环境变量中配置 `RESEARCH_ADMIN_PHONE` 为授权手机号的完整 +852 格式；本地使用 `.env.local`，Cloudflare 使用 Wrangler secret。不要把密码写进文档或 Git。
 
+## 学术研究中心 MVP
+
+在同一分页登录研究工作台，点击「學術研究中心」进入 `/research/lab`。首次部署前执行 `npm run db:migrate`，迁移 039 新增导出审计表。页面沿用工作台的管理员权限。
+
+- 选择「模擬數據」检查 30 次提交，其中排除 6 次，待覆核 2 宗，已覆核 22 宗，首次退回 5 宗（22.7%）。演示只在页面内生成，不写数据库，也不可导出。
+- 在原工作台结束并锁定取样，再进入研究中心选择快照。已锁定的 `first-review-v1` 样本用于内部描述分析。分组来自分配记录，未知分组单列。旧数据无法验证实际展示、响应或新研究参与资格。请勿据此作因果推断或启动新研究采集。
+- 「匯出研究檔案 ZIP」从服务器重新读取指定锁定快照。解压后运行 `sha256sum -c checksums.sha256` 校验文件，运行 `python3 describe.py` 复核分母、退回率及中位数。化名只在当前快照内有效。服务器记录管理员、生成时间、取样编号和观测表校验值。
+
 ## 已实现的测量范围
 
 - 创建实验：先写研究问题、比较条件、主要指标和改进内容；开始后才能纳入案件；封存后不能追加观测。
@@ -85,6 +93,14 @@
 Open `/research` directly and log in with your only account number on the exclusive login form. Support is also provided for existing log-in on the same page of the business website. There is no research portal for normal operating navigation. All research API calls getStaff to verify valid employees, recheck `RESEARCH_ADMIN_PHONE` service end, and the manager role does not automatically get permission. Rejects all people when not configured. Do not lend the administrator account to be tested.
 
 The existing database migration order is operated prior to deployment and the new migration `007_research.sql` is only added to the study form and does not rewrite the business records. Configure `RESEARCH_ADMIN_PHONE` in the server's private environment variable in complete +852 format for authorized cell phone numbers; Locally use `.env.local`, Cloudflare use wrangler secret. Do not write passwords in documents or Git.
+
+## Academic research lab MVP
+
+Sign in to the research workbench and open “學術研究中心” in the same tab at `/research/lab`. Run `npm run db:migrate` before deployment to add the export audit table in migration 039. Only research administrators have access.
+
+- Select “模擬數據” to inspect 30 submissions. Six are excluded and two await review. Five of the 22 reviewed cases were returned (22.7%). The demo stays in the browser and cannot be exported.
+- End and lock a sampling period in the workbench, then select its snapshot in the lab. Use `first-review-v1` for internal descriptive checks only. Assignment records cannot establish actual display, response or eligibility for a new study. Unknown assignments appear separately.
+- “匯出研究檔案 ZIP” reads the locked snapshot on the server. After extraction, run `sha256sum -c checksums.sha256` and `python3 describe.py` to verify files, counts, return rate and medians. Pseudonyms apply within one snapshot. The audit log records the administrator, generation time, sampling period ID and observation checksum.
 
 ## Measured range achieved
 

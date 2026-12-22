@@ -250,6 +250,7 @@ function ResearchWorkbenchInner({
           <h1>研究工作台</h1>
         </div>
         <div className="rw-header-actions">
+          <a className="rw-link" href="/research/lab">學術研究中心</a>
           <a className="rw-link" href={BUSINESS_SIGN_IN_URL}>
             返回業務系統
           </a>

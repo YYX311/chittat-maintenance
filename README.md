@@ -151,3 +151,5 @@ npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
 | [数字化交接 × 疲劳：研究方案（v2）](docs/研究方案.md#中文) | [Digital handoffs and fatigue](docs/研究方案.md#english) |
 | [補填體驗研究：設計與流程](docs/補填體驗研究-設計與流程.md#中文) | [Form correction study design](docs/補填體驗研究-設計與流程.md#english) |
 | [補填體驗研究](docs/補填體驗研究.md#中文) | [Form correction study](docs/補填體驗研究.md#english) |
+| [學術研究中心 · 操作與部署](docs/research-lab.md#中文) | [Research lab operations and deployment](docs/research-lab.md#english) |
+| [研究中心上線前測試報告](docs/research-lab-test-report.md#中文) | [Pre-release test report](docs/research-lab-test-report.md#english) |

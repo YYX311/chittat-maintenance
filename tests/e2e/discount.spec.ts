@@ -39,7 +39,7 @@ test('office enters a negotiated discount, confirms it and sees the net in INDEX
  await expect(input).toHaveAttribute('aria-invalid','true');
  await input.fill('1450');
  for(let i=0;i<3;i++)await page.getByRole('button',{name:'下一步',exact:true}).click();
- await page.getByRole('button',{name:'確認並更新 INDEX',exact:true}).click();
+ await page.getByRole('region',{name:'確認並更新 INDEX'}).getByRole('button',{name:'確認並更新 INDEX',exact:true}).click();
  await expect.poll(async()=>{
   const result=await (await page.request.get('/api/index')).json();
   return result.data?.find((x:any)=>x.id===r.id)?.discountAmount;

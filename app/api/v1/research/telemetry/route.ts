@@ -1,3 +1,4 @@
+import {member} from "../../../../../lib/v1/lab-membership";
 import { getStaff } from "../../../../../lib/access";
 import { transaction } from "../../../../../lib/db";
 import { sameOrigin } from "../../../../../lib/http";
@@ -24,9 +25,14 @@ export async function POST(request: Request) {
     const rawBody = await parseJsonBodyV1(request);
     const body = parseResearchTelemetryBodyV1(rawBody);
 
-    const payload = await transaction((client) =>
-      recordResearchTelemetryV1(client, staff, body),
-    );
+    const payload = await transaction(async(client) => {
+      const lab=await member(client,staff.userId);
+      if(lab){
+        body.events=body.events.filter(e=>lab.joined_at && e.occurredAtMs>=new Date(lab.joined_at).getTime());
+        if(!body.events.length)return {studyId:body.studyId,collectionActive:false,phase:"adaptive",recordedCount:0,deduplicatedCount:0};
+      }
+      return recordResearchTelemetryV1(client,staff,body);
+    });
 
     return Response.json(payload, {
       status: 200,

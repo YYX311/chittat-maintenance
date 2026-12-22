@@ -1,4 +1,8 @@
-# 人因情境支持的 IMS 工作流改善：研究與產品設計
+# 人因情境支持的 IMS 工作流改善：研究與產品設計 · Human factors in maintenance workflows
+
+[中文](#中文) · [English](#english)
+
+## 中文
 
 日期：2026-11-10。狀態：研究原型與可檢驗假設；未證明能減少工傷或已產生投資回報。
 
@@ -133,3 +137,141 @@
 - 正式收集前確定資料保留期限、撤回與刪除程序、誰可查看以及研究倫理審批；現有界面不等於倫理批准。
 - 上線驗證：無資料狀態、不同來源限制、失敗保留輸入、刷新持久化、修正不重複計數、手機顯示、越權拒絕、匯出最小化、AI 無額度降級。
 - 變更採 Git commit、資料庫追加遷移及部署版本；回退 UI 不刪研究歷史。
+
+## English
+
+> Machine translation for reference. Check the Chinese original for technical terms, thresholds and deployment instructions.
+
+Date: 2026-11-10. Status: study of prototypes and testable assumptions; There has been no evidence of a reduction in injuries at work or a return on investment.
+
+## 1. Questions to answer
+
+How can managers more quickly distinguish between tools, mission requirements and the situation on the ground and choose useful and burden-free improvements when maintenance staff are repeatedly filled, waiting or failed to submit in the same IMS as the Office?
+
+Proposed research topic: **Case evidence will help non-technical managers to improve business flow more accurately and efficiently? An IMS field study of human collaboration. **
+
+The idea is not to "read the psychological state from the mouse track" but to "segregate observable phenomena from candidate causes, artificially fill the situation, AI collate retroactive recommendations and verify changes." This combination is a research contribution to be compared and tested in literature and cannot be the first to claim global pioneers.
+
+## 2. How the theoretical basis becomes a product
+
+| Basis| Specificization of the system| The Unworkable Conclusion|
+| --- | --- | --- |
+| HSE personal influencing facts| Verification trails using tools, tasks, environment, organization, personnel classification; Distinguishing between operational errors and possible enabling conditions| Re-testing does not mean that capacity is poor; Staying long doesn't mean weary.|
+| SEIPS Worksystem Perspective| Separate records of people, tasks, tools, environment and organization, and allow multiple factors to overlap| SEIPS originated from a medical scene and the study was a migration application; We can't claim to have been certified for electromechanical maintenance.|
+| Guidelines for People to AI Interaction| Clear information sources, limitations; (b) The ability of a person to refuse advice and to verify evidence; Save Version| Do not convert AI presumptions into established reasons, and do not automatically publish changes|
+| Workload measurement| First edition of the optional list, 1-5 "How hard it is to fill in," unknown blank.| This is not a NASA-TLX, not a fatigue score, and should not be used to diagnose health or to evaluate job qualifications|
+| PDCA/controlled iteration| Only one revocable change at each time, record version, baseline and effect| The decline in the average value does not directly support the causality or cost savings|
+
+References:
+
+- HSE, Managing human failures。 To distinguish between slips, lapses, mistakes and contributing factors.
+- HSE, Fatigue。 Supporting fatigue is a concern, but does not provide a basis for the system to access information to diagnose fatigue.
+- Holden et al. (2013), SEIPS 2.0。 Provide a working system analysis structure.
+- NASA, Task Load Index。 (b) The full tools available for formal assessment; A fixed version, language and scoring procedure are required and cannot be replaced by a self-ordered title.
+- Amershi et al. (2019), Guidelines for Human-AI Interaction。 Support capability description, correction and user control.
+
+## 3. Amendment of the unsupported elements of the original concept
+
+- Touch deviations, re-testing and reaction times are influenced by a mix of gloves, screens, networks, mission difficulty, familiarity, etc. Without independent reference and validation, it serves only as an interactive and difficult thread.
+- The rule is not "7 ±2 fixed to 3 ±1" in bad circumstances. The number of steps is determined by mission analysis and realistic availability.
+- Long presses, drags or graphics do not restore vigilance or force switch to System 2; They may increase operational costs, exclude people from movement restrictions, or become customary customs clearances.
+- (a) Refrain from the use of psychoenergy tanks, safety scores, probability of injury; There is no certainty that yellow- and black-activated, vibrating or voice-based speech will be safer. Readability, accessibility and burden-brokering tests are first performed.
+- It is not a construction program that can only be used as the next blind box. Any subsequent simplified model must retain progress, necessary context, return viewing and manual exit; SOP is managed by company professionals.
+- Do not induce questionnaire filling, closed eyes rest, and play validation games during high altitude, electrical or other hazardous operations. The return on the study is arranged after the safe completion of the operation.
+
+## 4. First edition UX: Open to know the next step
+
+Use light grey background, white cards, dark-colour operating buttons, orange brown navigation focus. The general message is neutral, and only explicit security follow-up is highlighted in red. The red does not represent a diagnosis of risk.
+
+There are only three paths to the front page:
+
+1. **Where's the process stuck?**The system records failure of location requests, conflicting versions, waiting for and returning changes. Empty information does not show success rates or fictional charts.
+2. **What happened at the time?**Administrator, with the appropriate permission, recorded his own voluntary return or on-site observations by researchers. Selection of cases, roles, steps, sources and limited situation options, without writing new experiments.
+3. **Is it better to change it?**See how difficult it is, how difficult it is to work and what it is wrong; AI recommendations cannot be considered as an outcome of implementation.
+
+The "field factor" shows a long list of sources and factors. A pilot proposal to improve candidate, validation method and download is shown only on a point basis. No layers folded.
+
+The management report adds a new "reduced operational burden" and produces short reports using the same verification summary. People can choose other management directions. Statistical and rules recommendations are still visible when there is an error in the report, when not configured or when the amount is exhausted.
+
+## 5. Information and algorithms: What did the first edition do?
+
+### A. Evidence of automated systems
+
+Retain roles, steps, types of success/mistakes, client time, version and business flow as they were included in the case. It represents only software operations and does not represent all work, attention, muscle control or cognitive status on the ground. The non-inclusion of cases did not lead to the start of the collection.
+
+### B. Licensing of artificial situations
+
+Add new situational verifications protected by administrator authority: research cases, roles, steps, sources, multiple selection factors, degree of voluntary effort, return on security follow-up, consent records, business version and version of the rules. No new collections of names, tactile tracks, lenses, microphones, precise locations or biological signals.
+
+(b) The sense of fatigue, time pressure and effort can only be the voluntary return of the person concerned; Observers cannot guess. The first use requires confirmation that the consent scope covers such situations and AI summary analysis and refuses to affect operational use.
+
+Record the additions and keep the history of the amendment. The first page shows the latest verification by the "Case x Role x Step" to avoid repeated revisions to the swelling sample volume. The factors are multiple and the total cannot be added as a percentage. This statistical unit is neither an independent employee nor the number of accidents. Original history can be remitted to remove the internal ID of the case, the consent number and the administrator ' s identity; The coded information is still not guaranteed to be anonymous and cannot be directly disclosed.
+
+The security follow-up column only records that the need for follow-up has been raised, that it is not automatic, and that it is not of any value to show " safety". Immediate problems still require on-site notification procedures for companies.
+
+### C. Analysis of the boundaries with AI
+
+1. The definitive rule count and classification is not counted by LLM.
+2. Shows the data gap, and does not allow the Null to be zero; Unknown cause remains unknown.
+3. Pre-set testable recommendations are provided for each factor, such as interrupting the corresponding restoration location, and the network circuit recovery test.
+4. Qwen only reads aggregated indicators in the selected direction, returns phenomena, suggestions and validations, citing valid indicators ID. The situational details and subjective burden-sharing are not included in this reminder.
+5. Models and alert versions, snapshots of information and usages are maintained as previously recorded. (a) People are not trained in model labels because of verification; Artificial confirmation is not independent ground truth.
+
+This version was not implemented: hidden fatigue recognition, personal health predictions, worker-end automatic transformation interfaces, model online self-training, automatic modification program or SOP. These cannot be declared completed by having an AI report.
+
+## 6. Main lines of the papers and enforceable experiments
+
+### First, we'll study the person who helped with the analysis, then we'll verify the worker interface.
+
+Main research issues: Are there any improvements in the location and decision-making of non-technical defenders by incorporating situational verification and retroactive AI recommendations?
+
+Controlled comparisons can be made in synthetic cases, avoiding the creation of conditions for real and dangerous work:
+
+| Conditions| What did the participants see?| The function to be divided.|
+| --- | --- | --- |
+| A | Operating log + basic statistics| Existing analytical modalities|
+| B | The same logs + situation verification + AI recommendations and references| Value of the package of aids|
+
+(b) Use of difficult pairs of cases with different content, balancing the order and scheduling of the same training; The same person should not be allowed to see two versions of the same case in succession and compare the time directly. An independent professional evaluation pre-specifies reasonable factors, unsure parts and unworkable recommendations, and does not look at conditions labels. It's not the only answer to record differences, it's the only answer.
+
+One major end point for pre-registration:**Percentage of issues requiring priority verification correctly identified**. The secondary endpoints are reserved only for manual time to complete the screening, and the subjective burden on the user. A total of three indicators, all of which require prior definition of denominator and scoring rules. Error attribution and rejection of recommendations can be used as interview material without adding a host of key assumptions.
+
+The design of these two conditions only estimates the effects of the support package and cannot separate the respective contributions of AI and situational information. After all, there are resources to add the "Situation+Rules, No AI" as the third condition. Don't do it in the first round.
+
+Very few managers do exploratory usability studies, and many cases cannot be considered as a large number of independent participants. (b) The estimated amount of effect and uncertainty; The analysis needs to take into account the same person, the same type of case and the sequential effect. Whether or not to use a hybrid effect model should be determined by the degree of identifier and amount of information, and complex models cannot be used to compensate for the lack of sufficiently independent samples.
+
+### Then we'll do a single-bedroom proof of viability.
+
+It is expected that fewer than ten technicians and less than five office staff will be able to record the current process and select a reversible software change, such as "to be interrupted and returned to the filling position". Do not proactively induce fatigue, do not deny rest and do not make hazard groups for critical security work.
+
+Recording difficulties, roles, time periods, network conditions, versions, missing and exits. Maintaining the quality of the information and the necessary clearances do not decline. Only prima facie evidence can be used for back-to-back comparisons; The workload, familiarization effects, sampling and willingness to pay back during the same period may affect the outcome.
+
+If a formal burden measure is required, the full text of the NASA-TLX is used in the appropriate language and procedure, with separate studies of approval and scores, and not mixed with the first version of the list. No reduction in injuries or savings in insurance costs are estimated from this small sample.
+
+## 7. Self-adaptation is not uncontrolled auto-learning
+
+Phase I: generic transparency rules + situational verification, collection of reasons for acceptance, rejection or withdrawal of recommendations.
+
+Phase II: Once the data is accumulated, the baseline within the enterprise will be established according to comparable roles, steps and mission difficulties, with only " those cases that are worth examining first" adjusted to do not produce fatigue diagnosis. Time-scatters allow for future information to be assessed and the original rule to be contrasted. The threshold adjustment requires a version, validation and regression.
+
+Phase III: Assesses whether simple and interpretable statistical models are superior to rules only after sufficient, independent and licensed information is available. There is no need to train specialized mega-models. The labels come from credible evaluations and practical effects, and AI ' s own report cannot be repeated as the correct answer.
+
+Follow-up worker support needs to be explicitly optional, such as "reduce " , "recovering progress " . This is why it is available, can exit immediately, and can stabilize the layout. No changes to security checks and construction steps. For automatic switching, the error trigger, exit rate, quality of information and cognitive burden are verified and considered as a new experimental disposal.
+
+## 8. How the value of the enterprise is calculated
+
+It can be measured: time of diagnosis by the administrator, time of preparation and review by the parties, missing information, reasonable/unreasonable return of modifications, recovery of recovery of information, success rate. The waiting period is separated from the manual minutes.
+
+Only when the information is comparable and actual labour costs are obtained can the situation be estimated:
+
+> Potential net monthly gains = attributable reduction in manual minutes x application of manual cost/min x caseload − training, analysis, maintenance and infrastructure costs.
+
+This is a model estimate rather than a realized saving; Low/medium/high assumptions should be provided and uncertainties disclosed. In addition, real long-term information and independent causal analysis are required for work injuries, insurance, and cut-off costs, which cannot be applied to the fictional results of this formula.
+
+## 9. Implementation and research inspections
+
+- Research managers are independently authorized to protect information by hiding links alone; The new table is enabled by RLS, which does not provide research and writing to ordinary staff.
+- The new collection is only effective for studies that have been included in the case and are still being collected; Additional confirmation of consent and record number is required for the new situation.
+- (b) Establish the duration of the data retention, the procedure for withdrawal and deletion, who can see it and the ethical approval of research prior to formal collection; The current interface is not the same as ethical approval.
+- Up-line verification: no information status, different source limits, failed retention of input, refreshing and permanence, correction of non-repeat count, cell phone display, ultra vires refusal, minimization of remittances, AI without a nominal downgrading.
+- Change the Git community, additional migration and deployment of the database; UI doesn't delete history.

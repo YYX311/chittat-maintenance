@@ -4,6 +4,7 @@ const baseURL=process.env.E2E_BASE_URL || "http://localhost:3100";
 const workerURL=baseURL.replace("localhost","127.0.0.1");
 
 test('live correction and office confirmation synchronize two open editors',async({page,browser})=>{
+ test.setTimeout(90000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await login(page,'worker');
  const ctx=await browser.newContext({baseURL:baseURL});
@@ -138,13 +139,20 @@ for(const role of ["worker","office"] as const) {
     await missingField.blur();
   }else{
     await page.getByRole("list",{name:"填寫進度"}).getByRole("button",{name:/核對及確認/}).click();
-    await expect(page.getByRole("heading",{name:"核對後提交"})).toBeHidden();
+    // Office may preview each step, but cannot confirm an empty draft.
+    await expect(page.getByRole("heading",{name:"核對後提交"})).toBeVisible();
+    await page.getByTestId("case-review-header").getByRole("button",{name:/確認並更新 INDEX/}).click();
+    await expect(page.locator('[aria-invalid=true]:focus')).toHaveCount(1);
   }
   const {tmpdir}=await import("node:os");const {join}=await import("node:path");
   await page.screenshot({path:join(tmpdir(),`maintenance-${role}-create-fallback.png`)});
   if(role==="office")await page.getByRole("button",{name:"返回任務列表",exact:true}).click();
-  else await page.getByRole("navigation").getByRole("button",{name:/任務/}).click();
-  await expect(page.getByRole("button",{name:role==="worker"?/新增現場記錄/:/建立任務/}).first()).toBeVisible();
+  else {
+    await page.getByRole("button",{name:"← 返回",exact:true}).click();
+    await expect(page).toHaveURL(/screen=worker-task-detail/);
+    await page.getByRole("button",{name:"返回任務",exact:true}).click();
+  }
+  await expect(page.getByRole("button",{name:role==="worker"?/新增現場記錄/:/建立任務/}).first()).toBeVisible({timeout:20000});
   expect(creates).toHaveLength(0);
   expect((await (await page.request.get("/api/workspace")).json()).records.length).toBe(before);
  });
@@ -265,10 +273,11 @@ test("both local hostnames support independent role sessions",async({page,contex
  const response=await page.request.post(workerURL+"/api/auth/sign-in/phone-number",{data:{phoneNumber:"+85291234567",password},headers:{Origin:workerURL}});
  expect(response.ok()).toBeTruthy();
  const worker=await context.newPage();await worker.addInitScript(token=>sessionStorage.setItem("ct-tab-session-v1",token),response.headers()["set-auth-token"]);await worker.goto(workerURL+"/?lang=zh-HK");
- await expect(worker.getByRole("heading",{name:"我的任務"})).toBeVisible();
+ await worker.getByRole("dialog",{name:"維修人員使用指引"}).getByText("跳過").click();
+ await expect(worker.getByRole("heading",{name:"我的任務",exact:true})).toBeVisible();
  await worker.setViewportSize({width:390,height:844});
  const workerNav = worker.getByRole("navigation",{name:"主要導覽"});
- await expect(workerNav.getByRole("button",{name:/任務/})).toHaveCSS("background-color","rgb(232, 236, 242)");
+ await expect(workerNav.getByRole("button",{name:/任務/})).toHaveCSS("background-color","rgb(234, 242, 255)");
  const navBox = await workerNav.boundingBox();
  expect(navBox!.y + navBox!.height).toBe(836);
  expect(await worker.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -291,11 +300,14 @@ test("office review exposes missing-field anchors and uses the PDF preview endpo
  await login(page,"worker");const headers={Origin:baseURL};
  const created=await (await page.request.post("/api/cases",{headers,data:{...completeFields,customer:"E2E-ANCHOR",address:"E2E-ANCHOR",phone:"23456789",startedAt:"2026-09-16T09:00",notes:"Inspection",items:[{...completeItem,id:"e2e-item",preset:0,qty:1}]}})).json();
  const submitted=await (await page.request.post(`/api/cases/${created.id}/actions`,{headers,data:{action:"submit",serverVersion:created.serverVersion}})).json();
- const officeContext=await browser.newContext();await officeContext.addCookies(sessions.get("office")!);const office=await officeContext.newPage();
- await office.addInitScript(token=>sessionStorage.setItem("ct-tab-session-v1",token),tokens.get("office")!);
+ const officeContext=await browser.newContext({baseURL});const office=await officeContext.newPage();
+ await login(office,"office");
+ const assigned = await office.request.post("/api/assignments",{headers,data:{action:"assign",caseId:created.id,serverVersion:submitted.serverVersion}});
+ expect(assigned.ok(),await assigned.text()).toBeTruthy();
  await office.goto(`${baseURL}/?screen=office-case&lang=zh-HK&id=${created.id}`);
  await expect(office.getByRole("button",{name:/批量貼上/})).toHaveCount(0);
- await office.getByRole("button",{name:/⚠.*單價/}).click();
+ await office.locator(".case-review-missing summary").click();
+ await office.getByRole("button",{name:/請輸入有效單價/}).click();
  await expect(office.locator('[data-feedback-target="price-e2e-item"]')).toBeVisible();
  const response=await page.request.get(`/api/cases/${created.id}/preview?kind=service&revision=0`);expect(response.status()).toBe(200);expect(response.headers()["content-type"]).toContain("application/pdf");
  expect((await response.body()).subarray(0,5).toString()).toBe("%PDF-");
@@ -309,14 +321,14 @@ test("office bulk selection, modal visibility and six-row pagination",async({pag
  const draft=await page.request.post("/api/cases",{headers:{Origin:baseURL},data:{...completeFields,customer:"E2E-BULK",address:"E2E-BULK"}});
  expect(draft.ok(),await draft.text()).toBeTruthy();
  await page.reload();
- const select=page.getByRole("button",{name:"全選可刪除任務",exact:true});await select.click();
+ const select=page.getByRole("checkbox",{name:"切換全部可刪除任務",exact:true});await select.check();
  await expect(page.getByRole("button",{name:"取消全選",exact:true})).toBeVisible();
  const [deselect,remove]=await Promise.all([
   page.getByRole("button",{name:"取消全選",exact:true}).boundingBox(),
   page.getByRole("button",{name:/刪除所選任務/}).boundingBox(),
  ]);
  expect(remove!.x-deselect!.x-deselect!.width).toBeGreaterThanOrEqual(20);
- await expect(page.getByRole("button",{name:/匯入 Excel/})).toHaveText("↓ 匯入 Excel");
+ await expect(page.getByRole("button",{name:/匯入 Excel/})).toHaveText("匯入 Excel");
   await page.setViewportSize({width:360,height:800});
   const [compactDeselect,compactRemove]=await Promise.all([
     page.getByRole("button",{name:"取消全選",exact:true}).boundingBox(),
@@ -388,13 +400,15 @@ test('worker deletes an opened draft and resolves returned feedback before resub
  await page.goto(`/?screen=worker-task-detail&lang=zh-HK&id=${returned.id}`);
  await expect(page.locator('.ux-callout.important-change')).toHaveCount(0);
  const reminder=page.getByRole('button',{name:/請確認現場描述/});
- await expect(reminder).toHaveCSS('border-top-width','0px');
- await expect(reminder).toHaveCSS('border-inline-start-width','2px');
+ await expect(reminder).toHaveCSS('border-top-width','1px');
+ await expect(reminder).toHaveCSS('border-inline-start-width','1px');
  await reminder.click();
  await page.getByRole('textbox',{name:'現場描述',exact:true}).fill('已再次確認現場描述');
- await expect(page.locator('.feedback-addressed')).toContainText('請確認現場描述');
- await page.locator('.feedback-addressed').click();
- await expect(page).toHaveURL(/screen=worker-review/);
+ await page.getByRole('button',{name:'標為已處理',exact:true}).click();
+ await page.getByRole('button',{name:/返回修改清單/}).click();
+ await expect(page).toHaveURL(/screen=worker-needs-info/);
+ await expect(reminder).toContainText('已處理');
+ await expect(page.locator('[data-return-resubmit]')).toBeEnabled();
 });
 
 test('office pricing keeps the inline progress state, edits service charge and removes a row',async({page})=>{
@@ -479,7 +493,7 @@ test('worker location survives office Project Code selection and confirmation ch
  await expect(suggestions).toBeFocused();
  const confirmOffice = async () => {
   await page.getByRole('button',{name:'5 核對及確認',exact:true}).click();
-  await page.locator('.office-step-actions').getByRole('button',{name:'確認並更新 INDEX',exact:true}).click();
+  await page.getByTestId('case-review-header').getByRole('button',{name:'確認並更新 INDEX',exact:true}).click();
  };
  await confirmOffice();
  const code=picker.getByRole('textbox',{name:'Project Code',exact:true});

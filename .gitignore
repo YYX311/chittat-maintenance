@@ -20,3 +20,8 @@ tmp/
 cloudflare/env.d.ts
 
 .next-preview/
+
+.venv/
+__pycache__/
+install.log
+.next-lab/

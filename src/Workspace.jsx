@@ -147,7 +147,8 @@ import {
 import { normalizeLoginPhone } from "./phone";
 import { cacheDraft, clearDraftCache, mergeDraftCache, readDraftCache } from "./draft-cache";
 import { currentAccount, workspace, getCaseDetail, staffDirectory, officeAssignmentDirectory, assignOfficeCase, signInPhone, signOut, createCase as apiCreateCase, saveCase as apiSaveCase, caseAction, uploadCasePhoto, generateCaseDocument, importIndexWorkbook } from "./server-api";
-import { selectedWorkspaceRole, setWorkspaceRole, sessionToken, setSessionToken } from "./session-fetch";
+import { selectedWorkspaceRole, setWorkspaceRole, sessionToken, setSessionToken, sessionFetch } from "./session-fetch";
+import { StudyParticipation } from "./StudyParticipation";
 import { ResearchProbeLayer, useResearchProbe } from "./research-probe";
 
 const simplified = Converter({ from: "hk", to: "cn" });
@@ -796,10 +797,19 @@ export default function Workspace() {
   const telemetryCollectorRef = useRef(null);
   const stepTelemetryRef = useRef(null);
   useEffect(() => {
-    const collector = createTelemetryCollector({workspaceRole:account?.role});
+    if (!fieldStudy.joined) return;
+    const scope = fieldStudy.telemetryScope;
+    const collector = createTelemetryCollector({
+      workspaceRole:account?.role,
+      transport: (path,options) => {
+        const headers = new Headers(options.headers);
+        if (scope) headers.set("X-Study-Scope",scope);
+        return sessionFetch(path,{...options,headers});
+      },
+    });
     telemetryCollectorRef.current = collector;
-    return () => collector.dispose();
-  }, [account?.id,account?.role]);
+    return () => { collector.dispose(); telemetryCollectorRef.current = null; };
+  }, [account?.id,account?.role,fieldStudy.joined,fieldStudy.telemetryScope]);
   useEffect(() => {
     if (!account || !editAllowed || !record?.id) return;
     const step = ["worker-basic", "worker-work", "worker-photo", "worker-review"].includes(route.screen)
@@ -808,6 +818,7 @@ export default function Workspace() {
         ? `office-${Math.max(0, Math.min(4, officeStep))}` : null;
     if (!step) return;
     const collector = telemetryCollectorRef.current;
+    if (!collector) return;
     const clock = createStepClock(Date.now(), !document.hidden);
     const activity = event => {
       if (event.target?.closest?.(".ux-main, dialog.ux-modal")) clock.interact(Date.now());
@@ -835,7 +846,7 @@ export default function Workspace() {
       document.removeEventListener("visibilitychange",visibility);
       window.removeEventListener("pagehide",flush);
     };
-  }, [route.screen, officeStep, record?.id, account?.id, account?.role, editAllowed]);
+  }, [route.screen, officeStep, record?.id, account?.id, account?.role, editAllowed, fieldStudy.joined, fieldStudy.telemetryScope]);
   useEffect(() => {
     void registerServiceWorker("/sw.js");
     void refreshOfflineQueueState();
@@ -1341,6 +1352,10 @@ export default function Workspace() {
     const issue=firstFormIssue(issues.filter(e=>e.step<=step),workerStepIndex);if(issue){fieldStudy.track("validation_error",issue.field);focusIssue(issue);return;}go(screen,record.id);
   };
   const moveOffice = step => {
+    const discountError=issues.find(issue=>issue.field==="discountAmount");
+    if(officeStep===1&&step>1&&discountError){
+      fieldStudy.track("validation_error","discountAmount");focusIssue(discountError);return;
+    }
     // Allow office staff to freely inspect all 5 steps (e.g. view site notes/photos or return to worker)
     // before filling Project Code or unit price. Full validation still runs on final confirmation.
     setFeedbackTarget(null);setOfficeStep(step);
@@ -2862,7 +2877,7 @@ export default function Workspace() {
       return;
     }
     const problem=serviceError(record);
-    if(problem){telemetryCollectorRef.current?.enqueue(createValidationBlockEvent(record.id,problem[0]==="phone"?"worker-basic":"worker-photo",problem[0]));go(problem[0]==="phone"?"worker-basic":"worker-photo",record.id);setNotice(t(problem[1],problem[2]),true);return;}
+    if(problem){fieldStudy.track("validation_error",problem[0]);telemetryCollectorRef.current?.enqueue(createValidationBlockEvent(record.id,problem[0]==="phone"?"worker-basic":"worker-photo",problem[0]));go(problem[0]==="phone"?"worker-basic":"worker-photo",record.id);setNotice(t(problem[1],problem[2]),true);return;}
     if(!checked)return fieldStudy.gate(record,()=>submitRef.current(true));
     setWorkerSubmitError(null);
     setWorkerSubmitSuccess("");
@@ -2883,7 +2898,8 @@ export default function Workspace() {
         },
         idempotencyKey: generateClientIdV4(),
       });
-      if (res.surveyPrompt?.shouldPrompt) {
+      fieldStudy.submitted(res.submissionRound);
+      if (res.submissionRound === 1 && res.surveyPrompt?.shouldPrompt) {
         fieldStudy.ask(record.id, "submit", res.surveyPrompt.caseVersion);
         void fieldStudy.flush();
       }
@@ -3989,6 +4005,9 @@ export default function Workspace() {
         {!worker && nav}
         <main id="work-area" className={"ux-main" + (isWorkerDetail && editAllowed ? " worker-detail-main" : "") + (hasOfficeReview ? " office-review-main" : "")} tabIndex={-1}>
           {toast}
+          {(route.screen===home || route.screen==="worker-profile" || route.screen==="account") &&
+            <StudyParticipation key={[account.id,fieldStudy.config?.labId,fieldStudy.config?.scope,fieldStudy.config?.invitation?.notice].join(":")}
+              settings={route.screen!==home} probe={fieldStudy} t={t}/>}
           <ResearchProbeLayer probe={fieldStudy} t={t} onFocus={issue=>focusIssue(issue,true)}/>
           {content}
         </main>

@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 test('the generated research report includes charts and stays readable offline', async ({ context, page, request, baseURL }, testInfo) => {
@@ -9,7 +8,7 @@ test('the generated research report includes charts and stays readable offline',
   });
   expect(login.ok()).toBeTruthy();
   await page.addInitScript(token => sessionStorage.setItem('ct-tab-session-v1', token), login.headers()['set-auth-token']);
-  await page.goto('/research?tab=report');
+  await page.goto('/research/archive?tab=report');
   await page.getByRole('button', { name: '報告', exact:true }).click();
 
   const preview = page.getByRole('article', { name: '研究報告預覽' });
@@ -34,7 +33,7 @@ test('the generated research report includes charts and stays readable offline',
   const offline = await context.newPage();
   await context.setOffline(true);
   try {
-    await offline.goto(pathToFileURL(path).href);
+    await offline.setContent(html);
     const report = offline.getByRole('article', { name: '研究報告預覽' });
     await expect(report).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(report.getByRole('img', { name: /研究模型/ })).toBeVisible();

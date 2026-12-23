@@ -442,11 +442,11 @@ export function ResearchWorkbenchShell({
     if (initialAuthState !== "loading") return;
     if (!sessionToken()) { setAuthState("login"); return; }
     let active=true;
-    currentAccount().then(staff=>{
+    currentAccount().then((staff:{canResearch?:boolean})=>{
       if(!active)return;
       if(staff.canResearch) setAuthState("workspace");
       else handleRequireLogin();
-    }).catch(error=>{
+    }).catch((error:{status?:number})=>{
       if(!active)return;
       if (error.status===401 || error.status===403) handleRequireLogin();
       else {setLoginError("暫時無法連接工作台，請檢查網絡後重試。");setAuthState("login");}

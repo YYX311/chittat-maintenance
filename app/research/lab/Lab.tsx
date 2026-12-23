@@ -311,7 +311,7 @@ export default function Lab() {
       <main className={s.lab}>
         <header>
           <b>RESEARCH LAB</b>
-          <a href="/research">← 研究工作台</a>
+          <a href="/research/lab">← 學術研究中心</a><a href="/research">研究工作台</a>
         </header>
         <Center />
       </main>

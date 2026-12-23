@@ -28,11 +28,19 @@ import { ResearchProcessMapPanel } from "./ResearchProcessMapPanel";
 import { ResearchLaboratoryPanel } from "./ResearchLaboratoryPanel";
 import "./research-workbench.css";
 
+import dynamic from "next/dynamic";
+import { views } from "./views";
+const Panel = dynamic(()=>import("../../../app/research/lab/ResearchPanel"),{ssr:false});
+const HistoryPanel = dynamic(()=>import("../../../app/research/lab/Lab"),{ssr:false});
+function defaultView(tab:ResearchWorkbenchTab) {
+  return {overview:15,laboratory:13,analysis:7,reports:9,processMap:-1,codings:-1}[tab];
+}
+
 export type ResearchWorkbenchTab =
   | "overview"
   | "processMap"
   | "laboratory"
-  | "codings";
+  | "analysis" | "reports" | "codings";
 
 const BUSINESS_SIGN_IN_URL = "/?screen=login&switchAccount=1";
 
@@ -43,6 +51,8 @@ export const RESEARCH_WORKBENCH_TABS: ReadonlyArray<{
   { id: "overview", label: "概覽" },
   { id: "processMap", label: "流程監測" },
   { id: "laboratory", label: "研究實驗室" },
+  { id: "analysis", label: "統計與決策" },
+  { id: "reports", label: "數據與報告" },
   { id: "codings", label: "AI 訓練資料" },
 ] as const;
 
@@ -63,7 +73,7 @@ function parseTabFromUrl(): ResearchWorkbenchTab {
     raw === "overview" ||
     raw === "processMap" ||
     raw === "laboratory" ||
-    raw === "codings"
+    raw === "analysis" || raw === "reports" || raw === "codings"
   ) {
     return raw;
   }
@@ -97,8 +107,11 @@ function ResearchWorkbenchInner({
   onLogout,
 }: WorkbenchInnerProps) {
   const [tab, setTab] = useState<ResearchWorkbenchTab>(initialTab);
-  const [calendarAnalysis, setCalendarAnalysis] = useState(false);
-  const sampling = tab === "laboratory" && !calendarAnalysis;
+  const [view,setView] = useState(defaultView(initialTab));
+  const [snapshot,remember] = useState<string>();
+  const [en,language] = useState(false);
+  const sampling = view === 13;
+  const research = view >= 0 && view <= 12;
   const [today, setToday] = useState(() => hongKongDay());
   useEffect(() => {
     const tick = () => setToday(hongKongDay());
@@ -147,17 +160,26 @@ function ResearchWorkbenchInner({
   const excludeTestParam: "0" | "1" = excludeTest ? "1" : "0";
 
   useEffect(() => {
-    const sync = () => setTab(parseTabFromUrl());
+    const sync = () => {
+      const current = parseTabFromUrl();
+      const slug = new URLSearchParams(location.search).get("view");
+      const index = views.findIndex(([group,key])=>group===current && key===slug);
+      setTab(current);
+      setView(index<0 ? defaultView(current) : index);
+    };
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const navigateTab = useCallback((next: ResearchWorkbenchTab) => {
+  const navigateTab = useCallback((next: ResearchWorkbenchTab, index=defaultView(next)) => {
+    setView(index);
     setTab(next);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", next);
+      if (views[index]) url.searchParams.set("view",views[index][1]);
+      else url.searchParams.delete("view");
       window.history.pushState(null, "", url);
       window.scrollTo({ top: 0 });
     }
@@ -165,8 +187,7 @@ function ResearchWorkbenchInner({
 
   const handleInsightJump = useCallback(
     (target: ResearchInsightTargetTab) => {
-      if (target === "laboratory") setCalendarAnalysis(true);
-      navigateTab(target);
+      navigateTab(target, target==="laboratory"?14:defaultView(target));
     },
     [navigateTab],
   );
@@ -175,7 +196,7 @@ function ResearchWorkbenchInner({
     ...range,
     periodId,
     excludeTest: excludeTestParam,
-    enabled: periodQuery.isSuccess && tab === "overview",
+    enabled: periodQuery.isSuccess && !research && tab === "overview",
   });
 
   const processMapQuery = useResearchProcessMapV1({
@@ -189,7 +210,7 @@ function ResearchWorkbenchInner({
     ...range,
     periodId,
     excludeTest: excludeTestParam,
-    enabled: periodQuery.isSuccess && !sampling && tab === "laboratory",
+    enabled: periodQuery.isSuccess && view === 14 && tab === "laboratory",
   });
 
   const refreshMutation = useRefreshResearchSnapshotV1();
@@ -250,7 +271,7 @@ function ResearchWorkbenchInner({
           <h1>研究工作台</h1>
         </div>
         <div className="rw-header-actions">
-          <a className="rw-link" href="/research/lab">學術研究中心</a>
+          <button className="rw-btn-ghost" onClick={()=>navigateTab("analysis",8)}>MCDA</button>
           <a className="rw-link" href={BUSINESS_SIGN_IN_URL}>
             返回業務系統
           </a>
@@ -289,11 +310,15 @@ function ResearchWorkbenchInner({
           <button type="button" className="rw-btn-ghost" onClick={() => void periodQuery.refetch()}>重試</button>
         </div>}
         {periodQuery.isSuccess && <>
-        {tab === "laboratory" && <div className="rw-switch" role="group" aria-label="研究用途">
-          <button type="button" aria-pressed={sampling} onClick={()=>setCalendarAnalysis(false)}>實驗取樣</button>
-          <button type="button" aria-pressed={!sampling} onClick={()=>setCalendarAnalysis(true)}>日期分析</button>
-        </div>}
-        {sampling ? <ResearchSampling periods={periods}/> : <>
+        {views.some(v=>v[0]===tab) && <nav className="rw-views" aria-label="研究用途">
+          {views.map(([group,key,zh,english],index)=>group===tab &&
+            <button key={key} data-testid={"view-"+key} aria-current={index===view?"page":undefined}
+              onClick={()=>navigateTab(tab,index)}>{en?english:zh}</button>)}
+          {research && view!==12 && <button onClick={()=>language(!en)}>{en?"繁中":"English"}</button>}
+        </nav>}
+        {view===12 ? <HistoryPanel/> : research ?
+          <Panel tab={view} en={en} selection={snapshot} remember={remember} navigate={i=>navigateTab(views[i][0],i)}/> :
+        sampling ? <ResearchSampling periods={periods}/> : <>
         <div className="rw-filter-bar" data-testid="research-filter-bar">
           <div className="rw-filter-controls">
             <strong>日常監測</strong>

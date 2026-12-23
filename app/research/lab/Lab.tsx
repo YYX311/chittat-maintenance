@@ -308,13 +308,9 @@ export default function Lab() {
   );
   return (
     <QueryClientProvider client={client}>
-      <main className={s.lab}>
-        <header>
-          <b>RESEARCH LAB</b>
-          <a href="/research/lab">← 學術研究中心</a><a href="/research">研究工作台</a>
-        </header>
+      <div className={s.lab}>
         <Center />
-      </main>
+      </div>
     </QueryClientProvider>
   );
 }

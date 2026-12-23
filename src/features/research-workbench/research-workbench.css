@@ -1155,3 +1155,11 @@
   .rw-sample-meter {grid-template-columns:130px 1fr auto;gap:8px;font-size:13px}
   .rw-switch button {padding:6px 10px}
 }
+@media(min-width:1021px){.rw-shell .rw-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.rw-views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.rw-views button{background:white;border:1px solid #dce5f0;color:#315275;border-radius:10px;padding:10px 14px;cursor:pointer;font:inherit}
+.rw-views button[aria-current]{background:#095cc1;color:white;border-color:#095cc1}
+.rw-main .lab{padding:0 0 32px;min-height:0;background:transparent}
+.rw-main .lab .layout{display:block}
+.rw-main .lab select{max-width:100%;min-width:0}
+.rw-main .lab .actions{min-width:0;max-width:100%}

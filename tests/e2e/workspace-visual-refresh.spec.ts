@@ -42,7 +42,7 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
   await page.setViewportSize({width:320,height:844});
   await signIn(page,true,'93456789');
   const nav = page.getByRole('navigation',{name:'研究工作台分頁'});
-  await expect(nav.getByRole('button')).toHaveCount(4);
+  await expect(nav.getByRole('button')).toHaveCount(6);
   await expect(nav.getByRole('button',{name:'概覽',exact:true})).toHaveAttribute('aria-current','page');
   await expect(nav.getByRole('button',{name:'概覽',exact:true})).toHaveCSS('color','rgb(9, 92, 193)');
   for (const tab of await nav.getByRole('button').all()) {

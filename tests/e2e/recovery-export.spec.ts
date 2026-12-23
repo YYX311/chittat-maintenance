@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 test('standalone research HTML works offline across both prompt and role views', async ({ page, context }) => {
   const errors: string[] = [];
@@ -11,7 +10,7 @@ test('standalone research HTML works offline across both prompt and role views',
     if (/^https?:/.test(request.url())) networkRequests.push(request.url());
   });
   await context.setOffline(true);
-  await page.goto(pathToFileURL(resolve('docs/補填體驗研究.html')).href);
+  await page.setContent(await readFile(resolve('docs/補填體驗研究.html'), 'utf8'));
   await expect(page.getByRole('heading', { name: '補填體驗研究', exact: true })).toBeVisible();
   await expect(page.getByText('離線展示 · 虛構資料')).toBeVisible();
   await expect(page.locator('#rows tr')).toHaveCount(5);

@@ -2332,8 +2332,8 @@
   gap: 3px;
   padding: 10px 12px;
 }
-.worker-task-list .worker-task-location { font-size: var(--ds-text-md); }
-.worker-task-list :is(.worker-task-customer, .worker-task-location > span, .worker-return-summary > span) {
+.worker-task-list .worker-task-location > span { white-space: normal; overflow-wrap: anywhere; }
+.worker-task-list :is(.worker-task-customer, .worker-return-summary > span) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2406,7 +2406,7 @@
     font-size: var(--ds-text-sm);
   }
   .worker-task-list .worker-group-title { margin-bottom: 4px; font-size: var(--ds-text-sm); }
-  .worker-task-list .ux-task-grid { gap: 8px; }
+
   .ux-worker .worker-task-list .worker-draft-hint { min-block-size: 36px; padding: 6px 8px; font-size: var(--ds-text-sm); }
 }
 

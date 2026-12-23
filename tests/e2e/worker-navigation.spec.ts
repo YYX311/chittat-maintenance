@@ -83,11 +83,11 @@ test('task cards show complete addresses, reflow on narrow screens and open with
  const titles = main.locator('.worker-task-location');
  await expect(card).toBeVisible();
  await expect(card).toContainText(customer);
- await expect(card).toContainText('維修部處理中');
+ await expect(card).toContainText('待維修部覆核');
  await expect(card).not.toContainText('已停留');
  const returnedCard = main.getByRole('button',{name:/中央冷氣機房/});
  await expect(returnedCard).toContainText('待改欄位：2 項');
- await expect(main.getByText(instruction,{exact:true})).toHaveCount(0);
+ await expect(returnedCard.locator('.worker-return-summary')).toContainText('維修部要求修改');
  await expect(titles.first()).toHaveCSS('font-size','20px');
  const action = main.getByRole('button',{name:/新增現場記錄/});
  expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -121,19 +121,22 @@ test('task cards show complete addresses, reflow on narrow screens and open with
  await expect(page.getByText(instruction,{exact:true}).first()).toBeVisible();
 
  await page.getByRole('button',{name:/^← 返回$/}).click();
- await expect(page).toHaveURL(/screen=worker-task-detail/);
+ await expect(page).toHaveURL(/screen=worker-tasks/);
+ await returnedCard.click();
+ await expect(page).toHaveURL(/screen=worker-needs-info/);
  const taskDetail = page.url();
- await page.getByRole('button',{name:/座數.*請核對座數.*前往查看／修改/}).click();
+ await page.getByRole('button',{name:/座數.*請核對座數.*去修改/}).click();
  await expect(page).toHaveURL(/screen=worker-basic/);
  await expect(page.getByRole('textbox',{name:'座數',exact:true})).toBeFocused();
 
  await page.goto(taskDetail);
- await page.getByRole('button',{name:/現場描述.*前往查看／修改/}).click();
+ await page.getByRole('button',{name:/現場描述.*去修改/}).click();
  await expect(page).toHaveURL(/screen=worker-photo/);
  await expect(page.getByRole('textbox',{name:'現場描述',exact:true})).toBeFocused();
 
  const returnList = page.getByRole('region',{name:'退回欄位修復導航'});
- await returnList.getByRole('listitem').filter({hasText:'座數'}).click();
+ await page.getByRole('button',{name:/返回修改清單/}).click();
+ await returnList.getByRole('button',{name:/座數/}).click();
  await expect(page).toHaveURL(/screen=worker-basic/);
  await expect(page.getByRole('textbox',{name:'座數',exact:true})).toBeFocused();
 });

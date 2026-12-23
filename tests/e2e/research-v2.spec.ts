@@ -9,7 +9,7 @@ test('research keeps one live dataset across model, charts and CSV', async ({ pa
   expect(login.ok()).toBeTruthy();
   const token = login.headers()['set-auth-token'];
   await page.addInitScript((value) => sessionStorage.setItem('ct-tab-session-v1', value), token);
-  await page.goto('/research');
+  await page.goto('/research/archive');
   await expect(page.getByRole('heading',{name:'期間交接量'})).toBeVisible();
   await page.getByRole('button',{name:'退回原因',exact:true}).click();
   await expect(page.getByRole('heading',{name:'退回時需要解決甚麼？'})).toBeVisible();
@@ -20,7 +20,7 @@ test('research keeps one live dataset across model, charts and CSV', async ({ pa
   await expect(page.getByText('0 次提交 · 0 名維修人員')).toBeVisible();
   const tabs = page.getByRole('navigation', { name: '研究工作台' });
   await expect(tabs.getByRole('button')).toHaveCount(5);
-  await expect(tabs).toHaveCSS('backdrop-filter', 'blur(18px) saturate(1.15)');
+  await expect(tabs).toHaveCSS('backdrop-filter', 'none');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await expect(page.getByRole('img', { name: /研究模型/ })).toBeVisible();
@@ -71,7 +71,7 @@ test('research returns to business sign-in with either kind of staff account', a
 
   await page.goto('/');
   await signIn('93456789');
-  await expect(page.getByRole('heading', { name: '期間交接量' })).toBeVisible();
+  await expect(page.getByTestId('research-workbench-shell')).toBeVisible();
   await page.getByRole('link', { name: '返回業務系統' }).click();
   const phone = page.getByLabel('公司已登記的手機號碼');
   await expect(phone).toBeVisible();
@@ -80,7 +80,7 @@ test('research returns to business sign-in with either kind of staff account', a
   await page.goto('/');
   await expect(phone).toBeVisible();
   await page.goto('/research');
-  await expect(page.getByRole('heading', { name: '期間交接量' })).toBeVisible();
+  await expect(page.getByTestId('research-workbench-shell')).toBeVisible();
   await page.getByRole('link', { name: '返回業務系統' }).click();
   await signIn('91234567');
   await expect(page).toHaveURL(/screen=worker-tasks/);

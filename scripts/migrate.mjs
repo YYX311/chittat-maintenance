@@ -29,9 +29,16 @@ try {
       if (!matchesMigration(sql,existing.rows[0].sha256)) throw new Error(`Applied migration changed: ${name}`);
       continue;
     }
+    // RC 038 shipped identical SQL under an earlier filename. Only adopt
+    // its schema when the database ledger proves it is the same migration.
+    const rc = name === "040_research_lab.sql" && applied.includes("038_research_lab.sql");
+    if (rc) {
+      const prior = await client.query("SELECT sha256 FROM schema_migrations WHERE name='038_research_lab.sql'");
+      if (!matchesMigration(sql, prior.rows[0].sha256)) throw Error("Unexpected RC 038 schema, review migration before upgrading");
+    }
     await client.query("BEGIN");
     try {
-      for (const statement of sql.split(/;\s*(?:\r?\n|$)/).map((part) => part.trim()).filter(Boolean)) {
+      for (const statement of rc ? [] : sql.split(/;\s*(?:\r?\n|$)/).map((part) => part.trim()).filter(Boolean)) {
         await client.query(statement);
       }
       await client.query("INSERT INTO schema_migrations(name, sha256) VALUES ($1, $2)", [name, sha256]);

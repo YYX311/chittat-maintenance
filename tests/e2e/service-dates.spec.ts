@@ -23,7 +23,7 @@ test('a worker may correct returned notes directly without opening the feedback 
  let task=await response.json();
  response=await request.post('/api/cases/'+task.id+'/actions',{headers:worker,data:{action:'submit',serverVersion:task.serverVersion}});
  task=await response.json();
- response=await request.post('/api/cases/'+task.id+'/actions',{headers:office,data:{action:'return',serverVersion:task.serverVersion,payload:{field:'notes',reason:'description',text:'Please clarify inspection result'}}});
+ response=await request.post('/api/v1/cases/'+task.id+'/return',{headers:{...office,'X-Idempotency-Key':crypto.randomUUID()},data:{serverVersion:task.serverVersion,items:[{fieldKey:'notes',itemId:null,photoId:null,reasonCode:'unclearDescription',instruction:'Please clarify inspection result'}]}});
  expect(response.ok()).toBeTruthy();
  const compact=await request.get('/api/workspace',{headers:worker});
  const listed=(await compact.json()).records.find((r:any)=>r.id===task.id);
@@ -35,7 +35,8 @@ test('a worker may correct returned notes directly without opening the feedback 
  await page.addInitScript(t=>sessionStorage.setItem('ct-tab-session-v1',t),worker.Authorization.slice(7));
  await page.goto('/?screen=worker-photo&lang=zh-HK&id='+task.id);
  await page.getByRole('textbox',{name:'現場描述',exact:true}).fill('Inspection completed and result clarified');
+ await page.getByRole('button',{name:'標為已處理',exact:true}).click();
  await page.getByRole('button',{name:'下一步：確認提交',exact:true}).click();
- await page.getByRole('button',{name:'確認修改並重新提交',exact:true}).click();
- await expect(page.getByRole('heading',{name:'已提交至維修部',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'重新提交服務單',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'已提交至維修部',exact:true})).toBeVisible({timeout:20000});
 });

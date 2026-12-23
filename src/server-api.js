@@ -1,4 +1,4 @@
-import { sessionFetch, setSessionToken, setWorkspaceRole } from "./session-fetch";
+import { selectedWorkspaceRole, sessionToken, sessionFetch, setSessionToken, setWorkspaceRole } from "./session-fetch";
 
 async function request(path, method = "GET", body, signal, extraHeaders) {
   const headers = {
@@ -26,9 +26,14 @@ async function request(path, method = "GET", body, signal, extraHeaders) {
 }
 
 async function readWithRetry(path, extraHeaders) {
-  const signal = AbortSignal.timeout(15000);
+  const signal = AbortSignal.timeout(path === "/api/me" ? 10000 : 15000);
+  const token = sessionToken();
+  const role = selectedWorkspaceRole();
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
+    if (sessionToken() !== token || selectedWorkspaceRole() !== role) {
+      throw new Error("session-changed");
+    }
     try { return await request(path, "GET", undefined, signal, extraHeaders); }
     catch (error) {
       if (signal.aborted || ![502, 503, 504].includes(error.status) || attempt >= 2) throw error;
@@ -39,7 +44,21 @@ async function readWithRetry(path, extraHeaders) {
 }
 let workspaceEtag = null;
 export function resetWorkspaceCache() { workspaceEtag = null; }
-export async function currentAccount() { return readWithRetry("/api/me"); }
+// Hydration may mount the workspace more than once. Share only the pending
+// lookup in this tab, never a resolved account or another session's request.
+let pendingAccount;
+export function currentAccount() {
+  const token = sessionToken();
+  const role = selectedWorkspaceRole();
+  if (pendingAccount && pendingAccount.token === token && pendingAccount.role === role) {
+    return pendingAccount.request;
+  }
+  const request = readWithRetry("/api/me").finally(() => {
+    if (pendingAccount?.request === request) pendingAccount = undefined;
+  });
+  pendingAccount = { token, role, request };
+  return request;
+}
 export async function workspace(options = {}) {
   const headers = options.conditional && workspaceEtag ? { "If-None-Match": workspaceEtag } : undefined;
   const data = await readWithRetry("/api/workspace", headers);

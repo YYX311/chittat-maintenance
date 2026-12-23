@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 test('academic preview keeps the paired summary, filtered rows and local trial consistent', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.setOffline(true);
-  await page.goto(pathToFileURL(resolve('docs/recovery-study-academic.html')).href);
+  await page.setContent(await readFile(resolve('docs/recovery-study-academic.html'), 'utf8'));
   const summary = page.locator('#readout');
   await expect(summary).toContainText('7 位有配對歷時');
   await expect(summary).toContainText('縮短 14.0 秒');

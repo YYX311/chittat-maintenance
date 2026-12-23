@@ -66,6 +66,7 @@ test("research periods preserve history and split same-day events at the cutover
   await page.addInitScript((token) => sessionStorage.setItem("ct-tab-session-v1",token), admin.Authorization.slice(7));
   await page.goto("/research");
   await page.getByRole("link",{name:"學術研究中心"}).click();
+  await page.getByRole("link",{name:/V1/}).click();
   await page.getByRole("button",{name:"查看模擬數據"}).click();
   await expect(page.getByText("22.7%")).toBeVisible();
   await expect(page.getByRole("button",{name:/匯出研究檔案/})).toHaveCount(0);
@@ -146,7 +147,7 @@ test("research periods preserve history and split same-day events at the cutover
     );
     expect(response.ok(), tab).toBeTruthy();
   }
-  await page.goto("/research/lab");
+  await page.goto("/research/lab/history");
   await expect(page.getByText("100.0%",{exact:true})).toBeVisible();
   await expect(page.getByText(/3 次提交 ＝ 1 已覆核/)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);

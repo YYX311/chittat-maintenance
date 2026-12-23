@@ -10,9 +10,13 @@
 
 部署前运行现有数据库迁移命令，新增迁移 `007_research.sql` 只添加研究表，不改写业务记录。在服务器私密环境变量中配置 `RESEARCH_ADMIN_PHONE` 为授权手机号的完整 +852 格式；本地使用 `.env.local`，Cloudflare 使用 Wrangler secret。不要把密码写进文档或 Git。
 
-## 学术研究中心 MVP
+## 研究工作台 2.0
 
-在同一分页登录研究工作台，点击「學術研究中心」进入 `/research/lab`。首次部署前执行 `npm run db:migrate`，迁移 039 新增导出审计表。页面沿用工作台的管理员权限。
+在 `/research` 的「概覽」切换业务概览与自愿研究总览。业务日期和回看时段仅作用于业务监测，研究分析按方案与快照统计。进入「研究實驗室」管理方案、参与、样本质量和原有取样时间表。选择「統計與決策」检查分组数据、工人聚类不确定性及 MCDA。试点显示组与未显示组仅用于观察，不能据此推荐策略。切换栏目保留快照，导出前在「數據與報告」核对快照编号与截止时间。
+
+### 历史样本
+
+从「數據與報告」打开「歷史樣本與演示」。旧地址 `/research/lab` 和历史书签仍可使用。首次部署前执行数据库迁移并核对导出审计表。
 
 - 选择「模擬數據」检查 30 次提交，其中排除 6 次，待覆核 2 宗，已覆核 22 宗，首次退回 5 宗（22.7%）。演示只在页面内生成，不写数据库，也不可导出。
 - 在原工作台结束并锁定取样，再进入研究中心选择快照。已锁定的 `first-review-v1` 样本用于内部描述分析。分组来自分配记录，未知分组单列。旧数据无法验证实际展示、响应或新研究参与资格。请勿据此作因果推断或启动新研究采集。
@@ -94,9 +98,13 @@ Open `/research` directly and log in with your only account number on the exclus
 
 The existing database migration order is operated prior to deployment and the new migration `007_research.sql` is only added to the study form and does not rewrite the business records. Configure `RESEARCH_ADMIN_PHONE` in the server's private environment variable in complete +852 format for authorized cell phone numbers; Locally use `.env.local`, Cloudflare use wrangler secret. Do not write passwords in documents or Git.
 
-## Academic research lab MVP
+## Research workbench 2.0
 
-Sign in to the research workbench and open “學術研究中心” in the same tab at `/research/lab`. Run `npm run db:migrate` before deployment to add the export audit table in migration 039. Only research administrators have access.
+Open `/research` and switch between business and voluntary research overviews. Business date filters do not change study snapshots. Use the laboratory for protocols, participation, quality and sampling. Statistics and decisions includes worker-cluster uncertainty and MCDA. Shown versus unshown groups are observational only. Check the selected snapshot and cutoff under reports before exporting.
+
+### Historical samples
+
+Open history and demo under reports. Legacy bookmarks still work. Apply migrations and verify the export audit table before deployment.
 
 - Select “模擬數據” to inspect 30 submissions. Six are excluded and two await review. Five of the 22 reviewed cases were returned (22.7%). The demo stays in the browser and cannot be exported.
 - End and lock a sampling period in the workbench, then select its snapshot in the lab. Use `first-review-v1` for internal descriptive checks only. Assignment records cannot establish actual display, response or eligibility for a new study. Unknown assignments appear separately.

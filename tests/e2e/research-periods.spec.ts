@@ -65,14 +65,14 @@ test("research periods preserve history and split same-day events at the cutover
 
   await page.addInitScript((token) => sessionStorage.setItem("ct-tab-session-v1",token), admin.Authorization.slice(7));
   await page.goto("/research");
-  await page.getByRole("link",{name:"學術研究中心"}).click();
-  await page.getByRole("link",{name:/V1/}).click();
+  await page.getByTestId("research-tab-reports").click();
+  await page.getByTestId("view-history").click();
   await page.getByRole("button",{name:"查看模擬數據"}).click();
   await expect(page.getByText("22.7%")).toBeVisible();
   await expect(page.getByRole("button",{name:/匯出研究檔案/})).toHaveCount(0);
   await page.getByLabel("評分量表").selectOption("fatigue");
   await page.screenshot({path:"tmp/lab-demo.png",fullPage:true});
-  await page.getByRole("link",{name:/研究工作台/}).click();
+  await page.getByTestId("research-tab-overview").click();
   const picker = page.getByLabel("回看時段");
   const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10);
   await expect(picker).toHaveValue("all");

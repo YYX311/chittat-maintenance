@@ -344,7 +344,9 @@ test("Lab | worker → initial review → snapshot → export", async ({
   await expect(
     page.locator("svg[data-zr-dom-id],.lab-chart svg").first(),
   ).toBeVisible({ timeout: 30000 });
-  await page.getByRole("button", { name: /智能提示分析/ }).click();
+  await page.getByTestId("research-tab-analysis").click();
+  await expect(page.locator("#snapshot")).toHaveValue(snap);
+  await page.getByTestId("view-prompts").click();
   await expect(page.getByRole("heading", { name: "智能提示分析" })).toBeVisible(
     { timeout: 30000 },
   );
@@ -362,20 +364,21 @@ test("Lab | worker → initial review → snapshot → export", async ({
     .toBeTruthy();
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
-  for (let i = 0; i < 12; i++) {
-    await page.locator(".lab nav button").nth(i).click();
-    await expect(page.locator(".lab nav button").nth(i)).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(page.locator(".lab h1")).toBeVisible({ timeout: 30000 });
+  for (const [group,keys] of Object.entries({
+    overview:["pilot"], laboratory:["protocol","quality","participants"],
+    reports:["export","health"], analysis:["effort","interaction","prompts","orders","statistics","mcda"]
+  })) for (const key of keys) {
+    await page.getByTestId("research-tab-"+group).click();
+    await page.getByTestId("view-"+key).click();
+    await expect(page.getByTestId("view-"+key)).toHaveAttribute("aria-current","page");
+    await expect(page.locator(".lab h2").first()).toBeVisible({timeout:30000});
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBeTruthy();
   }
-  await page.locator(".lab nav button").nth(8).click();
+  await expect(page.locator("#snapshot")).toHaveValue(snap);
   await page.locator("#snapshot").selectOption("");
   await expect(page.getByText("綜合得分", { exact: true })).toBeVisible({
     timeout: 15000,

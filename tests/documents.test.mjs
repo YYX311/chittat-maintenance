@@ -5,6 +5,23 @@ import { spawnSync } from "node:child_process";
 import { PDFDocument } from "pdf-lib";
 import { renderDocument } from "../lib/pdf-document.ts";
 
+async function pdfText(bytes) {
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data: Uint8Array.from(bytes), useSystemFonts: false });
+  try {
+    const pdf = await task.promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(item => item.str).join(" "));
+    }
+    return pages.join(" ").replace(/\s+/g, " ");
+  } finally {
+    await task.destroy();
+  }
+}
+
 const record = {
   id: "test", source: "worker", status: "approved", owner: "test@staff.invalid",
   serviceNo: "CT-MNA-0001", ref: "CT-MNA26-Q-S-001", invoiceRef: "CT-MNA26-I-S-001",
@@ -18,10 +35,8 @@ test("quotation and invoice include matching subtotal, negotiated discount and n
  for(const kind of ["quotation","invoice"]){
   const bytes=await renderDocument(r,kind);
   assert.equal((await PDFDocument.load(bytes)).getPageCount(),1);
-  const extracted=spawnSync("pdftotext",["-layout","-","-"],{input:Buffer.from(bytes),encoding:"utf8"});
-  assert.ifError(extracted.error);
-  assert.equal(extracted.status,0,extracted.stderr);
-  for(const text of ["Sub Total","Less discount","Total Net Amount","14,500.00","(1,450.00)","13,050.00"])assert.ok(extracted.stdout.includes(text),kind+": "+text);
+  const textContent = await pdfText(bytes);
+  for(const text of ["Sub Total","Less discount","Total Net Amount","14,500.00","(1,450.00)","13,050.00"])assert.ok(textContent.includes(text),kind+": "+text);
  }
  await assert.rejects(renderDocument({...r,discountAmount:"14501"},"invoice"),/invalid-discount/);
 });
@@ -47,16 +62,15 @@ test("service, quotation and invoice PDFs render from a version snapshot", async
     const pdf = await PDFDocument.load(bytes);
     assert.ok(pdf.getPageCount() >= 1);
     assert.ok(pdf.getTitle()?.includes(kind === "service" ? record.serviceNo : kind === "quotation" ? record.ref : record.invoiceRef));
-    const extracted = spawnSync("pdftotext", ["-layout", "-", "-"], { input: Buffer.from(bytes), encoding: "utf8" });
-    if (!extracted.error) {
-      assert.equal(extracted.status, 0, extracted.stderr);
-      assert.ok(extracted.stdout.includes(record.customer));
-      assert.ok(extracted.stdout.includes(kind === "service" ? record.serviceNo : kind === "quotation" ? record.ref : record.invoiceRef));
-      if (kind !== "service") assert.ok(extracted.stdout.includes("200.00"));
+    {
+      const text = await pdfText(bytes);
+      assert.ok(text.includes(record.customer));
+      assert.ok(text.includes(kind === "service" ? record.serviceNo : kind === "quotation" ? record.ref : record.invoiceRef));
+      if (kind !== "service") assert.ok(text.includes("200.00"));
       if (kind === "service") {
-        assert.ok(extracted.stdout.includes("This is not a receipt"));
-        assert.doesNotMatch(extracted.stdout, /Certify Acceptance By|客戶簽收/);
-        assert.match(extracted.stdout, /由維修部填寫/);
+        assert.ok(text.includes("This is not a receipt"));
+        assert.doesNotMatch(text, /Certify Acceptance By|客戶簽收/);
+        assert.match(text, /由維修部填寫/);
       }
     }
     const fonts = spawnSync("pdffonts", ["-"], { input: Buffer.from(bytes), encoding: "utf8" });

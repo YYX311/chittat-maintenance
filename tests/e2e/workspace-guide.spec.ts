@@ -45,7 +45,8 @@ test("research scenario preview, range controls and logout",async({page})=>{
   await page.getByLabel("手機號碼").fill("93456789");
   await page.getByLabel("密碼",{exact:true}).fill(process.env.E2E_PASSWORD!);
   await page.getByRole("button",{name:"登入",exact:true}).click();
-  await page.getByTestId("research-tab-codings").click();
+  await page.getByTestId("research-tab-reports").click();
+  await page.getByTestId("research-view").selectOption("20");
   await expect(page.locator('input[type=date]')).toHaveCount(2);
   await page.getByRole("button",{name:/提交前防錯/}).click();
   await page.getByText("生成並預覽數據包").click();
@@ -71,6 +72,10 @@ test("worker draft clock is split by the browser, persisted, and available to re
   await page.addInitScript(t=>sessionStorage.setItem('ct-tab-session-v1',t),token);
   await page.goto('/?screen=worker-basic&lang=zh-HK&id='+id);
   await expect(page.getByLabel(/客戶名稱/).first()).toBeEditable();
+  // The form can be edited before the research probe is ready. Let the
+  // asynchronous membership check and the subsequent render finish first.
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('ct-submission-count-v1:')));
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const first=page.waitForResponse(r=>r.url().endsWith('/api/v1/research/telemetry'));
   await page.evaluate(()=>{
     const start=Date.now();

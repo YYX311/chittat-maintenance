@@ -22,7 +22,7 @@ test('three workspaces share quiet surfaces and retain their navigation on deskt
    await expect(page.locator('.ux-grid-scroll').first()).toHaveCSS('border-radius','18px');
   }
   if(role==='research'){
-   await expect(page.getByRole('navigation',{name:'研究工作台分頁'}).getByRole('button',{name:'概覽'})).toBeVisible();
+   await expect(page.getByRole('navigation',{name:'研究工作台分頁'}).getByRole('button',{name:'行為觀察'})).toBeVisible();
    await expect(page.getByTestId('research-overview-panel')).toHaveAttribute('data-ui-state','empty');
   }
   await page.screenshot({path:join(tmpdir(),'chittat-ui-'+role+'-desktop.png')});

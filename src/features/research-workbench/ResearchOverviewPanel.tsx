@@ -32,8 +32,8 @@ const EVIDENCE_LABEL: Record<ResearchEvidenceLevel, string> = {
 
 const TARGET_TAB_LABEL: Record<ResearchInsightTargetTab, string> = {
   processMap: "前往流程地圖與監測 →",
-  laboratory: "前往研究實驗室 →",
-  codings: "查看 AI 訓練資料",
+  laboratory: "按日期分析 →",
+  codings: "查看事件標註",
 };
 
 export function formatKpiValue(metric: KpiMetricCardV1): string {

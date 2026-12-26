@@ -286,5 +286,5 @@ export async function catalog(db: Queryable) {
       "SELECT id,protocol,scope,created_at,digest,source_id FROM research_lab_snapshots ORDER BY created_at DESC",
     )
   ).rows;
-  return { versions, snapshots, ready: ready() };
+  return { versions, snapshots, ready: ready(), mcdaEnabled: process.env.LAB_MCDA_ENABLED !== "false" };
 }

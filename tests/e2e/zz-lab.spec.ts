@@ -303,6 +303,9 @@ test("Lab | worker → initial review → snapshot → export", async ({
       })
     ).body(),
   );
+  for(const headers of [office, worker]){
+    expect((await request.post(root+"training/export?id="+snap,{headers,data:{}})).status()).toBe(403);
+  }
   const raw = await zip.file("Research_Export/snapshot.json")!.async("string");
   expect(raw).not.toContain("Sensitive Street");
   expect(raw).not.toContain("91234567");
@@ -336,8 +339,11 @@ test("Lab | worker → initial review → snapshot → export", async ({
     (token) => sessionStorage.setItem("ct-tab-session-v1", token),
     admin.Authorization.slice(7),
   );
+  await page.goto("/research");
+  await expect(page.getByTestId("research-overview-panel")).toBeVisible({timeout:30000});
+  await page.screenshot({path:"tmp/daily-dashboard.png",fullPage:true});
   await page.goto("/research/lab");
-  await expect(page.getByRole("heading", { name: "研究總覽" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "樣本摘要" })).toBeVisible({
     timeout: 30000,
   });
   await page.locator("#snapshot").selectOption(snap);
@@ -346,7 +352,17 @@ test("Lab | worker → initial review → snapshot → export", async ({
   ).toBeVisible({ timeout: 30000 });
   await page.getByTestId("research-tab-analysis").click();
   await expect(page.locator("#snapshot")).toHaveValue(snap);
-  await page.getByTestId("view-prompts").click();
+  const picker=page.getByTestId("research-view");
+  await expect(page.getByRole("heading",{name:"操作和感受，怎樣量度？"})).toBeVisible();
+  await expect(page.locator(".be-pair")).toContainText("受阻時，填單更費力嗎？");
+  await page.getByRole("button",{name:/反覆修改/}).click();
+  await expect(page.locator(".be-pair")).toContainText("重填時，填單更費力嗎？");
+  await page.getByLabel("權重偏好").selectOption("interaction");
+  await expect(page.locator(".be-key")).toContainText("曾受阻 35%");
+  await page.getByRole("button",{name:/填單費力/}).click();
+  await expect(page.locator(".be-outcome")).toContainText("首次退回");
+  await page.screenshot({ path:"tmp/factor-screen.png", fullPage:true });
+  await picker.selectOption("5");
   await expect(page.getByRole("heading", { name: "智能提示分析" })).toBeVisible(
     { timeout: 30000 },
   );
@@ -365,25 +381,64 @@ test("Lab | worker → initial review → snapshot → export", async ({
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
   for (const [group,keys] of Object.entries({
-    overview:["pilot"], laboratory:["protocol","quality","participants"],
-    reports:["export","health"], analysis:["effort","interaction","prompts","orders","statistics","mcda"]
-  })) for (const key of keys) {
+    laboratory:[1,11,10], reports:[9,17], analysis:[0,2,3,4,5,6,18,8,7]
+  })) {
     await page.getByTestId("research-tab-"+group).click();
-    await page.getByTestId("view-"+key).click();
-    await expect(page.getByTestId("view-"+key)).toHaveAttribute("aria-current","page");
-    await expect(page.locator(".lab h2").first()).toBeVisible({timeout:30000});
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBeTruthy();
+    for (const key of keys) {
+      await picker.selectOption(String(key));
+      await expect(picker).toHaveValue(String(key));
+      await expect(page.locator(".lab h2").first()).toBeVisible({timeout:30000});
+      await expect(page.getByText("讀取資料中…")).toHaveCount(0);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+    }
   }
   await expect(page.locator("#snapshot")).toHaveValue(snap);
+  await page.screenshot({path:"tmp/mobile-factors.png",fullPage:true});
+  await page.getByTestId("research-tab-reports").click();
+  await expect(page.getByTestId("training-download")).toBeEnabled();
+  await page.screenshot({path:"tmp/mobile-training.png",fullPage:true});
+  const download=page.waitForEvent('download',{timeout:15000});
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByTestId("training-download").click();
+  const file=await (await download).path();
+  const pack=await JSZip.loadAsync(await (await import("node:fs/promises")).readFile(file!));
+  const candidateRows = (await pack.file("candidates.jsonl")!.async("string")).trim().split("\n").map(line=>JSON.parse(line));
+  expect(candidateRows.map(x=>x.target)).toEqual([1,1]);
+  expect(candidateRows[0].input).not.toHaveProperty("effort");
+  const manifest=JSON.parse(await pack.file("manifest.json")!.async("string"));
+  expect(manifest.aggregateContext.mcda.weights).toEqual([20,20,30,30]);
+  expect(manifest.aggregateContext.mcda.groups[0].burden).toBeNull();
+  await page.getByTestId('research-tab-analysis').click();
+  await picker.selectOption("8");
+  await expect(page.getByText(/兩組必須具備/)).toBeVisible();
+  await page.getByRole("button",{name:"重算此設定"}).click();
+  await expect(page.getByText("綜合得分", { exact: true })).toBeVisible({timeout:30000});
   await page.locator("#snapshot").selectOption("");
-  await expect(page.getByText("綜合得分", { exact: true })).toBeVisible({
-    timeout: 15000,
-  });
+  await expect(page.getByRole("heading",{name:"請先選擇鎖定快照"})).toBeVisible();
+  await expect(page.getByText(/三個虛構方案/)).toHaveCount(0);
+  await picker.selectOption("7");
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.screenshot({ path: "tmp/mcda-preview.png", fullPage: true });
+  await page.screenshot({ path: "tmp/empty-factors.png", fullPage: true });
+  // Display-only fixture after real API, permission and file checks. Never saved or exported.
+  const rows = Array.from({length:48}, (_,i)=>{
+    const promptShown=i>=24;
+    const validationBlocks=i%6<3?0:i%6-2;
+    return { ...data.rows[Number(!promptShown)],workerCluster:i%5+1,
+      taskSeqToday:promptShown?4:2, flagCount:1,itemCount:2,eligible:true,promptShown,
+      validationBlocks,refillCount:i%4===0?1:0,returned:Number(i%7===0||i%11===0),
+      effort:2+i%3+Number(validationBlocks>0)*2+Number(promptShown),
+      fatigue:2+i%4 };
+  });
+  await page.route("**/research/lab/summary?*",route=>route.fulfill({json:{...data,rows}}));
+  await page.locator("#snapshot").selectOption(snap);
+  await expect(page.locator(".be-pair")).toContainText("24/24");
+  await expect(page.locator(".be-group").first()).toContainText("24/24");
+  await expect(page.locator(".be-group .be-track i")).toHaveCount(8);
+  await expect(page.locator(".be-group strong").first()).toContainText("38.8");
+  await expect(page.locator(".be-hist b").first()).toHaveText("24");
+  await page.addStyleTag({content:".rw-main::before{content:'介面測試 · 48 宗合成工單 · 僅說明量測方法，非現場結果';display:block;padding:10px 16px;background:#fff2ce;color:#754700;border-radius:12px;margin-bottom:14px;font-weight:600}"});
+  await page.screenshot({path:"tmp/behavior-measurement.png",fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });

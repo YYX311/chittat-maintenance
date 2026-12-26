@@ -10,6 +10,12 @@ index = Path('README.md').read_text(encoding='utf8')
 for path in paths:
     text = Path(path).read_text(encoding='utf8')
     zh, en = text.split('\n## English\n')
+    if path.startswith('tests/historical/'):
+        # Retired Playwright sources have one common listing linked by both translations.
+        en, reference = en.split('\n## Reference\n')
+        assert '](#reference)' in zh and '](#reference)' in en, path
+        assert re.fullmatch(r'\s*```ts\n.+?```\s*', reference, re.S), path
+        assert 'test(' in reference, path
     assert '## 中文\n' in zh and '[English](#english)' in zh, path
     assert re.search('[一-龥]', zh) and re.search('[a-zA-Z]{4}', en), path
     if path != 'README.md':

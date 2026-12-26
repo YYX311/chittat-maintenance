@@ -66,7 +66,7 @@ test("research periods preserve history and split same-day events at the cutover
   await page.addInitScript((token) => sessionStorage.setItem("ct-tab-session-v1",token), admin.Authorization.slice(7));
   await page.goto("/research");
   await page.getByTestId("research-tab-reports").click();
-  await page.getByTestId("view-history").click();
+  await page.getByTestId("research-view").selectOption("12");
   await page.getByRole("button",{name:"查看模擬數據"}).click();
   await expect(page.getByText("22.7%")).toBeVisible();
   await expect(page.getByRole("button",{name:/匯出研究檔案/})).toHaveCount(0);
@@ -96,6 +96,7 @@ test("research periods preserve history and split same-day events at the cutover
   expect((await request.get(path+"?sample="+first.id,{headers:worker})).status()).toBe(403);
   expect((await request.post(path,{headers:worker,data:{finishId:first.id}})).status()).toBe(403);
   await page.getByTestId("research-tab-laboratory").click();
+  await page.getByTestId("research-view").selectOption("13");
   await expect(page.locator("input[type=date]")).toHaveCount(0);
   await expect(page.getByText("即時預覽")).toBeVisible();
   await page.getByRole("button",{name:"結束取樣"}).click();
@@ -123,7 +124,8 @@ test("research periods preserve history and split same-day events at the cutover
   await page.screenshot({path:"tmp/research-sampling.png",fullPage:true});
   await page.setViewportSize({width:375,height:812});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  await page.getByRole("button",{name:"日期分析"}).click();
+  await page.getByTestId("research-tab-overview").click();
+  await page.getByTestId("research-view").selectOption({label:"日期分析"});
   await expect(page.getByTestId("research-laboratory-panel")).toHaveAttribute("data-ui-state","success");
   await page.getByTestId("research-tab-overview").click();
   await page.reload();

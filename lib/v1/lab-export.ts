@@ -4,7 +4,10 @@ import sources from "./analysis-sources.json";
 export { matrix };
 import JSZip from "jszip";
 import ExcelJS from "exceljs";
-import { digest, type Sample } from "./lab-data";
+import { digest, schema, type Sample } from "./lab-data";
+import { behaviorFactors } from "./behavior-factors";
+import { noticeVersion } from "./lab-membership";
+import { candidateData, featureDictionary } from "./lab-training";
 import { reject } from "./lab-service";
 
 export const dictionary = {
@@ -239,5 +242,67 @@ export async function bundle(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="86"><text x="8" y="24">Submitted ${flow.submitted} → Eligible ${flow.pending + flow.reviewed} → Reviewed ${flow.reviewed} · Pending ${flow.pending}</text><rect x="8" y="40" height="12" width="620" fill="#e6edf5"/><rect x="8" y="40" height="12" width="${(620 * flow.reviewed) / (flow.submitted || 1)}" fill="#1565bd"/></svg>`,
   );
   zip.file("Research_Export/checksums.sha256", checks.join("\n"));
+  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
+
+// Unlike the reproducibility bundle this file contains no source snapshot,
+// decision traces, protocol text, calendar dates or participant aliases.
+export async function trainingBundle(sample: Sample, hash: string) {
+  const { protocol, flow, rows } = sample;
+  if (protocol.config?.notice !== noticeVersion)
+    reject("只可處理自願參與的快照", 403);
+  if (sample.schema !== schema || !["pilot", "formal"].includes(protocol.stage) ||
+      !/^[0-9a-f]{64}$/.test(hash)) reject("快照版本或來源不符", 422);
+  const counts = {
+    submitted: flow.submitted,
+    test: flow.test,
+    repeat: flow.repeat,
+    withdrawn: flow.withdrawn,
+    carryover: flow.carryover,
+    excluded: flow.excluded,
+    pending: flow.pending,
+    reviewed: flow.reviewed,
+  };
+  if (Object.values(counts).some(x => !Number.isSafeInteger(x) || x < 0)
+    || counts.submitted !== counts.test + counts.repeat + counts.withdrawn +
+       counts.carryover + counts.excluded + counts.pending + counts.reviewed
+    || counts.reviewed !== rows.length
+    || new Set(rows.map(r => r.caseKey)).size !== rows.length)
+    reject("快照宗數不符或工單重複", 422);
+
+  const { jsonl, summary, evaluation } = candidateData(sample);
+  if (!summary.count) reject("沒有具備提交前記錄的已覆核工單", 422);
+  const manifest = JSON.stringify({
+    schema: "first-review-candidates-v1",
+    sourceSchema: schema,
+    snapshotSha256: hash,
+    scope: protocol.stage,
+    purpose: "首次提交時預測首次覆核是否退回 · Predict first-review return at first submission",
+    unit: "One original technician submission with a completed first office review. Known test cases excluded. Check for unmarked test records before reuse.",
+    target: { 0: "首次通過 · confirmed", 1: "首次退回 · returned" },
+    input: featureDictionary,
+    missing: "null = unobserved. Zeros are recorded counts, not imputations. Missingness counts cover candidate rows only.",
+    aggregateContext: {
+      description: "群體分析，不可作個案標籤或輸入 · Descriptive MCDA for the reviewed snapshot only. Never join to examples as inputs or labels.",
+      mcda: process.env.LAB_MCDA_ENABLED === "false" ? null : behaviorFactors(sample, "balanced"),
+    },
+    sourceFlow: counts,
+    summary,
+    evaluation,
+    restrictions: [
+      "研究候選資料，另行核准後才可訓練。不可評核員工，不推斷個人心理狀態。",
+      "Research candidates only. Verify permission for training and withdrawal handling before use. No employee scoring, automated personnel decisions or inference of mental state.",
+      "Keep private. Rare combinations may identify people. Do not combine overlapping snapshots or mix pilot and formal data.",
+      "Only input is predictive. Never use row order, manifest, survey data, MCDA scores or reviewer activity as features.",
+      "Check client clock drift, offline delays and feature availability at prediction time before prospective validation.",
+      "Fit preprocessing only on training rows. Shared workers or reviewers limit generalization. Evaluate independent groups separately before drawing conclusions about new users.",
+      "The time split is a diagnostic, not evidence of adequate sample size. Do not fit a classifier on a single class.",
+    ],
+  }, null, 2);
+  const zip = new JSZip();
+  zip.file("candidates.jsonl", jsonl);
+  zip.file("manifest.json", manifest);
+  zip.file("checksums.sha256", (await digest(jsonl)) + "  candidates.jsonl\n" +
+    (await digest(manifest)) + "  manifest.json\n");
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

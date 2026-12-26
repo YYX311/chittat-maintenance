@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { Sample, Row } from "../../../lib/v1/lab-data";
 import { read } from "./lab-api";
 import Health from "./Health";
+import { Factors,Training } from "./Behavior";
 const Studio = dynamic(() => import("./Studio"), { ssr: false });
 import "./lab.css";
 const Chart = dynamic(() => import("./Chart"), { ssr: false });
@@ -44,6 +45,7 @@ type Catalog = {
   }[];
   snapshots: Snapshot[];
   ready: boolean;
+  mcdaEnabled?: boolean;
 };
 
 export default function ResearchPanel({tab, navigate, selection, remember, en}: {
@@ -251,6 +253,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
       </small>
     </article>
   );
+  const behaviorProps={id,sample,navigate,en,stage,ready:!!cat?.ready,mcdaEnabled:cat?.mcdaEnabled!==false};
   const menu = (i: number) => <button onClick={()=>navigate(i)}>{tabs[i]} →</button>;
   const captions = en
     ? ["Reviewed", "First returns", "Display / eligible", "Effort · median"]
@@ -261,17 +264,19 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
         <section>
           <header>
             <div>
-              <small>
+              {![7,17].includes(tab) && <small>
                 {t("自願參與樣本", "Voluntary sample")} /{" "}
-                {p
+                {id && sample && tab!==1 && tab!==9 && tab!==10
+                  ? "V"+sample.protocol.version+" · "+phase(sample.protocol.stage)+" · "+date(sample.cutoff)
+                  : p
                   ? "V" + p.version + " · " + phase(p.stage)
                   : t("尚未開始", "Not started")}
-              </small>
-              <h2>{tabs[tab]}</h2>
+              </small>}
+              <h2>{tab===7?t("從操作記錄看交接體驗","Handoff experience"):tab===17?t("首次退回預測","First-return prediction"):tabs[tab]}</h2>
             </div>
-            {cat && tab !== 1 && (
+            {cat && ![1,9,10].includes(tab) && (
               <div className="actions">
-                <select
+                {(cat.snapshots.length>0||stage===2) && <select
                   aria-label={t("資料來源", "Data source")}
                   id="snapshot"
                   disabled={busy || loading}
@@ -290,8 +295,8 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                       {x.id.slice(0, 5)}
                     </option>
                   ))}
-                </select>
-                <button disabled={busy || loading} onClick={() => refresh(id)}>
+                </select>}
+                <button disabled={busy || loading} onClick={() => refresh(id||undefined)}>
                   {t("更新", "Refresh")}
                 </button>
               </div>
@@ -303,10 +308,16 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
           ) : (
             cat && (
               <>
-                {tab >= 10 ? (
+                {tab===7 ? <Factors {...behaviorProps}/> : tab===17 ?
+                  <Training {...behaviorProps} busy={busy} download={()=>{
+                    if(id && window.confirm(t("確認已獲准匯出此資料作研究，並會限制存取。","Confirm permission to export these research data and restrict access.")))
+                      void act("training/export?id="+encodeURIComponent(id),{},"first-review-"+id.slice(0,8)+".zip");
+                  }}/> : tab===10||tab===11 ? (
                   <Health participation={tab === 10} en={en} sample={sample} />
                 ) : tab === 8 ? (
-                  <Studio id={id} sample={sample} en={en} api={read} />
+                  !id||!sample ? <article><h3>{t("請先選擇鎖定快照","Select a frozen sample")}</h3>{menu(9)}</article> :
+                    cat.mcdaEnabled===false?<p>{t("綜合分析已停用","MCDA disabled")}</p>:
+                    <Studio key={id} id={id} sample={sample} en={en} api={read} />
                 ) : tab === 1 ? (
                   <>
                     <article>
@@ -346,7 +357,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                                   "Adaptive · order 4 onwards",
                                 )
                               : t(
-                                  "未符合 adaptive 配置",
+                                  "研究採集尚未就緒",
                                   "Adaptive mode unavailable",
                                 )}
                           </p>
@@ -601,7 +612,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                         <p>{t("首次通過率", "First pass")} {rate(n-rows.filter(r=>r.returned).length,n)}
                           {" · "}{t("問卷回覆", "Survey responses")} {s.answered} / {s.invited}
                           {" · "}{t("待覆核", "Pending")} {f.pending}</p>
-                        <div className="actions">{menu(2)}{menu(7)}{menu(8)}{menu(9)}</div>
+                        <div className="actions">{menu(2)}{menu(7)}</div>
                       </article>
                     )}
                     {tab === 0 && (
@@ -640,7 +651,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                     {n > 0 && tab !== 8 && (
                       <div className="plots">
                         {[0, 6].includes(tab) && trend()}
-                        {[0, 6, 7].includes(tab) &&
+                        {[0, 6, 18].includes(tab) &&
                           chart(
                             t(
                               "首次退回率 · 符合資格 (%)",
@@ -770,7 +781,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                             coverage(g.reviewMinutes.n),
                             "boxplot",
                           )}
-                        {tab === 7 && <>{stats()}<Statistics sample={sample} en={en}/></>}
+                        {tab === 18 && <>{stats()}<Statistics sample={sample} en={en}/></>}
                       </div>
                     )}
                     {[0, 2].includes(tab) && (
@@ -812,7 +823,7 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                         </p>
                       </article>
                     )}
-                    {[0, 7].includes(tab) && (
+                    {[0, 18].includes(tab) && (
                       <p>
                         {t(
                           "相同順序、項目數、核對項及時段下，兩組可比較宗數",

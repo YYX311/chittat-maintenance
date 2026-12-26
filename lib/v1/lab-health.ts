@@ -50,6 +50,6 @@ export async function health(db: Queryable) {
     ...status,
     stage: process.env.LAB_STAGE ?? "pilot",
     collection: process.env.LAB_COLLECTION_ENABLED === "true",
-    build: process.env.LAB_BUILD_ID ?? "local",
+    build: process.env.LAB_BUILD_ID || process.env.APP_GIT_SHA || "local",
   };
 }

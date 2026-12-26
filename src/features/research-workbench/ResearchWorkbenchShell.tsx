@@ -27,13 +27,15 @@ import {
 import { ResearchProcessMapPanel } from "./ResearchProcessMapPanel";
 import { ResearchLaboratoryPanel } from "./ResearchLaboratoryPanel";
 import "./research-workbench.css";
+import "../../../app/research/lab/behavior.css";
 
 import dynamic from "next/dynamic";
-import { views } from "./views";
+import BehaviorDaily from "./BehaviorDaily";
+import { views,sections,sectionFor } from "./views";
 const Panel = dynamic(()=>import("../../../app/research/lab/ResearchPanel"),{ssr:false});
 const HistoryPanel = dynamic(()=>import("../../../app/research/lab/Lab"),{ssr:false});
 function defaultView(tab:ResearchWorkbenchTab) {
-  return {overview:15,laboratory:13,analysis:7,reports:9,processMap:-1,codings:-1}[tab];
+  return {overview:16,laboratory:1,analysis:7,reports:17,processMap:19,codings:20}[tab];
 }
 
 export type ResearchWorkbenchTab =
@@ -48,12 +50,9 @@ export const RESEARCH_WORKBENCH_TABS: ReadonlyArray<{
   id: ResearchWorkbenchTab;
   label: string;
 }> = [
-  { id: "overview", label: "概覽" },
-  { id: "processMap", label: "流程監測" },
-  { id: "laboratory", label: "研究實驗室" },
-  { id: "analysis", label: "統計與決策" },
-  { id: "reports", label: "數據與報告" },
-  { id: "codings", label: "AI 訓練資料" },
+  { id: "overview", label: "行為觀察" },
+  { id: "analysis", label: "因素分析" },
+  { id: "reports", label: "AI 訓練資料" },
 ] as const;
 
 export function hongKongDay(offsetDays = 0): string {
@@ -111,7 +110,10 @@ function ResearchWorkbenchInner({
   const [snapshot,remember] = useState<string>();
   const [en,language] = useState(false);
   const sampling = view === 13;
-  const research = view >= 0 && view <= 12;
+  const research = (view >= 0 && view <= 12) || view===17 || view===18;
+  const section=sectionFor(view);
+  const go=(i:number)=>navigateTab(views[i][0],i);
+  const localEn=en&&research&&view!==12;
   const [today, setToday] = useState(() => hongKongDay());
   useEffect(() => {
     const tick = () => setToday(hongKongDay());
@@ -125,6 +127,7 @@ function ResearchWorkbenchInner({
   const periodsKey = ["research", "periods"] as const;
   const periodQuery = useQuery({
     queryKey: periodsKey,
+    enabled: !research,
     queryFn: ({ signal }) => fetchResearchPeriods(undefined, signal),
     staleTime: 20_000,
     refetchInterval: 30_000,
@@ -173,6 +176,7 @@ function ResearchWorkbenchInner({
   }, []);
 
   const navigateTab = useCallback((next: ResearchWorkbenchTab, index=defaultView(next)) => {
+    if(next===tab && index===view)return;
     setView(index);
     setTab(next);
     if (typeof window !== "undefined") {
@@ -183,7 +187,7 @@ function ResearchWorkbenchInner({
       window.history.pushState(null, "", url);
       window.scrollTo({ top: 0 });
     }
-  }, []);
+  }, [tab,view]);
 
   const handleInsightJump = useCallback(
     (target: ResearchInsightTargetTab) => {
@@ -225,11 +229,12 @@ function ResearchWorkbenchInner({
           : tab === "laboratory"
             ? laboratoryQuery.error
             : null;
-    if (isAuthError(activeErr) || isAuthError(periodQuery.error)) {
+    if (!research && (isAuthError(activeErr) || isAuthError(periodQuery.error))) {
       onRequireLogin();
     }
   }, [
     tab,
+    research,
     periodQuery.error,
     overviewQuery.error,
     processMapQuery.error,
@@ -268,10 +273,10 @@ function ResearchWorkbenchInner({
     <div className="rw-shell" data-testid="research-workbench-shell">
       <header className="rw-header">
         <div>
-          <h1>研究工作台</h1>
+          <h1>交接行為研究</h1>
         </div>
         <div className="rw-header-actions">
-          <button className="rw-btn-ghost" onClick={()=>navigateTab("analysis",8)}>MCDA</button>
+          <button className="rw-btn-ghost" data-testid="research-tab-laboratory" aria-current={section==="laboratory"?"page":undefined} onClick={()=>go(1)}>取樣設定</button>
           <a className="rw-link" href={BUSINESS_SIGN_IN_URL}>
             返回業務系統
           </a>
@@ -293,35 +298,37 @@ function ResearchWorkbenchInner({
               key={item.id}
               type="button"
               className="rw-tab-btn"
-              aria-current={tab === item.id ? "page" : undefined}
+              aria-current={section === item.id ? "page" : undefined}
               onClick={() => navigateTab(item.id)}
               data-testid={`research-tab-${item.id}`}
             >
-              {item.label}
+              <span aria-hidden="true">0{RESEARCH_WORKBENCH_TABS.indexOf(item)+1}</span>{item.label}
             </button>
           ))}
         </nav>
       </div>
 
       <main className="rw-main">
-        {periodQuery.isPending && <p role="status">正在讀取取樣時間表…</p>}
-        {periodQuery.isError && <div className="rw-filter-bar" role="alert">
+        <div className="be-tools">
+          <label>{localEn?"View":"檢視"}
+            <select data-testid="research-view" value={view} onChange={e=>go(Number(e.target.value))}>
+              {sections[section].map(i=><option key={i} value={i}>{views[i][localEn?3:2]}</option>)}
+            </select>
+          </label>
+          <span>{research?(localEn?"Study sample · independent of calendar":"研究樣本 · 獨立於日曆篩選"):sampling?"舊版獨立取樣":"業務記錄 · 香港時間"}</span>
+          {research && view!==12 && <button className="rw-btn-ghost" onClick={()=>language(!en)}>{en?"繁中":"English"}</button>}
+        </div>
+        {!research&&periodQuery.isPending && <p role="status">正在讀取取樣時間表…</p>}
+        {!research&&periodQuery.isError && <div className="rw-filter-bar" role="alert">
           無法讀取取樣時間表。
           <button type="button" className="rw-btn-ghost" onClick={() => void periodQuery.refetch()}>重試</button>
         </div>}
-        {periodQuery.isSuccess && <>
-        {views.some(v=>v[0]===tab) && <nav className="rw-views" aria-label="研究用途">
-          {views.map(([group,key,zh,english],index)=>group===tab &&
-            <button key={key} data-testid={"view-"+key} aria-current={index===view?"page":undefined}
-              onClick={()=>navigateTab(tab,index)}>{en?english:zh}</button>)}
-          {research && view!==12 && <button onClick={()=>language(!en)}>{en?"繁中":"English"}</button>}
-        </nav>}
+        {(research||periodQuery.isSuccess) && <>
         {view===12 ? <HistoryPanel/> : research ?
           <Panel tab={view} en={en} selection={snapshot} remember={remember} navigate={i=>navigateTab(views[i][0],i)}/> :
         sampling ? <ResearchSampling periods={periods}/> : <>
         <div className="rw-filter-bar" data-testid="research-filter-bar">
           <div className="rw-filter-controls">
-            <strong>日常監測</strong>
             <div className="rw-switch" role="group" aria-label="快捷日期">
               {[1,7,30].map(days=><button type="button" key={days} aria-pressed={!periodId && preset===days}
                 onClick={()=>setCalendar(days)}>{days===1 ? "今天" : "近 "+days+" 天"}</button>)}
@@ -350,7 +357,6 @@ function ResearchWorkbenchInner({
                 }}
               />
             </label>
-            <span className="rw-muted">香港時間</span>
             {periods.length>0 && <label className="rw-period-select">
               <select aria-label="回看時段" value={selectedPeriod} onChange={e=>{
                 const id=e.target.value;
@@ -399,6 +405,8 @@ function ResearchWorkbenchInner({
         </div>
 
         {tab === "overview" && (
+          view===16 && overviewQuery.data && !overviewQuery.error ?
+          <BehaviorDaily data={overviewQuery.data} onAnalyze={()=>go(7)} onDetails={()=>go(15)}/> :
           <ResearchOverviewPanel
             data={overviewQuery.data ?? null}
             isLoading={overviewQuery.isLoading}
@@ -529,7 +537,7 @@ export function ResearchWorkbenchShell({
     return (
       <div className="rw-gate" data-testid="research-auth-gate">
         <section className="rw-gate-card">
-          <h1>研究工作台</h1>
+          <h1>交接行為研究</h1>
           <div style={{ marginTop: 8 }}>
             <a className="rw-link" href={BUSINESS_SIGN_IN_URL}>
               返回業務系統

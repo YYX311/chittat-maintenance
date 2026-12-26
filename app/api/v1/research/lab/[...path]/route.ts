@@ -15,6 +15,7 @@ import { member } from "../../../../../../lib/v1/lab-membership";
 import { measureLab } from "../../../../../../lib/v1/lab-data";
 import {
   bundle,
+  trainingBundle,
   csv,
   excel,
   matrix,
@@ -48,6 +49,23 @@ async function handle(req: Request) {
         await mcdaRequest(pool(), path, post, url, body, user.userId),
         { headers },
       );
+    if (post && path === "training/export") {
+      z.strictObject({}).parse(body);
+      const db = pool();
+      const { sample, hash } = await snapshot(db, id || "");
+      const bytes = await trainingBundle(sample, hash);
+      await db.query(
+        "INSERT INTO research_lab_exports(snapshot,actor,kind) VALUES($1,$2,$3)",
+        [id, user.userId, "first-review-candidates-v1"],
+      );
+      return new Response(new Uint8Array(bytes), {
+        headers: {
+          ...headers,
+          "Content-Type": "application/zip",
+          "Content-Disposition": 'attachment; filename="first-review-candidates.zip"',
+        },
+      });
+    }
     if (!post && path === "health")
       return Response.json(await health(pool()), { headers });
     if (

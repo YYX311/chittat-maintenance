@@ -1,6 +1,16 @@
-# Retired improvement assistant and administrator analyses
+# 舊版改善助手與管理分析 / Retired improvement assistant and administrator analyses
 
-Historical scenario for the retired experimental interface. The active research.spec.ts covers the supported APIs. Voluntary pilot participation and analysis are exercised in zz-lab.spec.ts. This reference is outside Playwright discovery.
+[中文](#中文) · [English](#english)
+
+## 中文
+
+歷史情境「舊版改善助手與管理分析」已退出現行測試。現有 API 由 [research.spec.ts](../e2e/research.spec.ts) 驗證，自願參與和試點分析見 [zz-lab.spec.ts](../e2e/zz-lab.spec.ts)。[原始測試](#reference) 僅供回看。
+
+## English
+
+Historical scenario for the retired experimental interface. The active research.spec.ts covers the supported APIs. Voluntary pilot participation and analysis are exercised in zz-lab.spec.ts. This reference is outside Playwright discovery. See the [shared source](#reference).
+
+## Reference
 
 ```ts
 import {seedHandoffs} from '../field-study-fixture.mjs';

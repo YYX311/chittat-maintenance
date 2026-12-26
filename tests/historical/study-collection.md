@@ -1,6 +1,16 @@
-# ABAB worker prompts, pulse and office analysis
+# 分期提示、簡短自評與覆核分析 / ABAB worker prompts, pulse and office analysis
 
-Historical scenario for the retired experimental interface. The active study-collection.spec.ts covers the supported APIs. Voluntary pilot participation and analysis are exercised in zz-lab.spec.ts. This reference is outside Playwright discovery.
+[中文](#中文) · [English](#english)
+
+## 中文
+
+歷史情境「分期提示、簡短自評與覆核分析」已退出現行測試。現有 API 由 [study-collection.spec.ts](../e2e/study-collection.spec.ts) 驗證，自願參與和試點分析見 [zz-lab.spec.ts](../e2e/zz-lab.spec.ts)。[原始測試](#reference) 僅供回看。
+
+## English
+
+Historical scenario for the retired experimental interface. The active study-collection.spec.ts covers the supported APIs. Voluntary pilot participation and analysis are exercised in zz-lab.spec.ts. This reference is outside Playwright discovery. See the [shared source](#reference).
+
+## Reference
 
 ```ts
 import { expect, test } from "@playwright/test";

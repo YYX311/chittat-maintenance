@@ -1,6 +1,6 @@
-import { calculate, robustnessBatches } from "../../../lib/v1/mcda";
+import { robustnessBatches } from "../../../lib/v1/mcda";
 import { describe } from "../../../lib/v1/lab-evaluate";
-self.onmessage = ({ data: { matrix, concentration, demo } }) => {
+self.onmessage = ({ data: { matrix, concentration } }) => {
   try {
     const batches = robustnessBatches(matrix, {
       seed: 311,
@@ -11,10 +11,7 @@ self.onmessage = ({ data: { matrix, concentration, demo } }) => {
       const r = batches.next();
       if (r.done) {
         const result = describe(matrix, r.value);
-        const preview = demo
-          ? { methods: calculate(matrix).methods, stats: r.value.methods }
-          : null;
-        self.postMessage({ result, preview });
+        self.postMessage({ result });
       } else {
         self.postMessage({ progress: r.value });
         setTimeout(step, 0);

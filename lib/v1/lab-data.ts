@@ -51,6 +51,10 @@ export function observe(input: any[]) {
       flow.pending++;
       continue;
     }
+    if (r.result !== "return" && r.result !== "confirm") {
+      flow.excluded++;
+      continue;
+    }
     const nodes: Node[] = r.nodes ?? [],
       logs: Event[] = r.logs ?? [];
     const node = nodes.find((n) => n.flags > 0) ?? nodes[0];
@@ -130,9 +134,9 @@ export function observe(input: any[]) {
         seen &&
         logs.some(
           (e) =>
-            e.name === "check.edit" ||
-            e.name === "check.confirmed" ||
-            e.name === "form.step_leave",
+            e.node === seen.node && Date.parse(e.at) >= Date.parse(seen.at) &&
+            (e.name === "check.edit" || e.name === "check.confirmed" ||
+             e.name === "form.step_leave"),
         )
           ? logs.filter(
               (e) =>
@@ -283,7 +287,7 @@ export async function measureLab(db: Queryable, p: any, cutoff: string) {
       ),
     },
     cutoff,
-    code: process.env.LAB_BUILD_ID || "local",
+    code: process.env.LAB_BUILD_ID || process.env.APP_GIT_SHA || "local",
     rule: "adaptive-v1",
     threshold: 4,
     sampling: `v1 hash % 4 then bounded ${process.env.LAB_SURVEY_RATE || "0.4"}, Paas 1–9 / Samn–Perelli 1–7`,

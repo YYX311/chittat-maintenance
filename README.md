@@ -4,6 +4,8 @@
 
 ## 中文
 
+[交接行為研究原型 v1.1](docs/behavior-prototype.md#中文) 將日常交接、操作與感受的配對分析、首次退回預測資料串連起來。
+
 公开协作源码基于脱敏版本 `a317659`。参阅[研究采样说明](docs/research-sampling.md)。定时快照仅保留为 [配置示例](docs/research-snapshot.yml.example)。请勿提交员工资料、密钥或生产数据。
 
 面向維修人員及維修部的响应式 Web 系统。首版覆盖现场提交、维修部覆核与退回、12 栏 INDEX、报价及发票版本，以及受权限保护的照片和正式 PDF。
@@ -70,6 +72,8 @@ npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
 ## English
 
 Field technicians submit service records and photos. The maintenance office reviews them, requests corrections and issues versioned quotations and invoices through a 12-column INDEX. Photos and signed PDFs require authorization.
+
+[Handoff behavior prototype v1.1](docs/behavior-prototype.md#english) connects daily handoffs, behavior and effort analysis, and candidates for first-return prediction.
 
 This public collaboration snapshot is based on `a317659`. See [sampling](docs/research-sampling.md#english) and the [snapshot configuration example](docs/research-snapshot.yml.example). Keep staff data, credentials and production records out of Git.
 
@@ -154,3 +158,7 @@ npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
 | [學術研究中心 · 操作與部署](docs/research-lab.md#中文) | [Research lab operations and deployment](docs/research-lab.md#english) |
 | [V1 發布與驗收](docs/release-v1.md#中文) | [V1 release and acceptance](docs/release-v1.md#english) |
 | [研究中心上線前測試報告](docs/research-lab-test-report.md#中文) | [Pre-release test report](docs/research-lab-test-report.md#english) |
+| [交接行為研究原型 v1.1](docs/behavior-prototype.md#中文) | [Handoff behavior research prototype v1.1](docs/behavior-prototype.md#english) |
+| [歷史測試 · 電話欄位修正與離線感受問卷](tests/historical/recovery.md#中文) | [Archive · Phone correction and offline frustration survey](tests/historical/recovery.md#english) |
+| [歷史測試 · 舊版改善助手與管理分析](tests/historical/research.md#中文) | [Archive · Retired improvement assistant and administrator analyses](tests/historical/research.md#english) |
+| [歷史測試 · 分期提示、簡短自評與覆核分析](tests/historical/study-collection.md#中文) | [Archive · ABAB worker prompts, pulse and office analysis](tests/historical/study-collection.md#english) |

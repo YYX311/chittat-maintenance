@@ -391,15 +391,15 @@ test("L3 ResearchLaboratoryPanel renders all 4 UI states, ready/pendingBatch, H1
   assert.match(mrtArmHtml, /shadow-calibration-svg/);
 });
 
-test("ResearchWorkbenchShell wires unified 4-tab navigation, auth gate, and studio.module.css fixes >900px grey background cutoff", async () => {
+test("ResearchWorkbenchShell wires three primary behavioral views, auth gate, and studio.module.css fixes >900px grey background cutoff", async () => {
   const shellSource = await readFile(
     new URL("src/features/research-workbench/ResearchWorkbenchShell.tsx", root),
     "utf8",
   );
-  assert.match(shellSource, /label: "概覽"/);
-  assert.match(shellSource, /label: "流程監測"/);
-  assert.match(shellSource, /label: "研究實驗室"/);
-  assert.match(shellSource, /AI 訓練資料/);
+  assert.match(shellSource, /label: "行為觀察"/);
+  assert.match(shellSource, /label: "因素分析"/);
+  assert.match(shellSource, /label: "AI 訓練資料"/);
+  assert.doesNotMatch(shellSource, />MCDA<|label: "研究實驗室"|label: "流程監測"/);
   assert.match(shellSource, /ResearchCodingExportWorkbench/);
   assert.match(shellSource, /useResearchOverviewV1/);
   assert.match(shellSource, /useResearchProcessMapV1/);

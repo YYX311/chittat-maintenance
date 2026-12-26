@@ -42,9 +42,9 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
   await page.setViewportSize({width:320,height:844});
   await signIn(page,true,'93456789');
   const nav = page.getByRole('navigation',{name:'研究工作台分頁'});
-  await expect(nav.getByRole('button')).toHaveCount(6);
-  await expect(nav.getByRole('button',{name:'概覽',exact:true})).toHaveAttribute('aria-current','page');
-  await expect(nav.getByRole('button',{name:'概覽',exact:true})).toHaveCSS('color','rgb(9, 92, 193)');
+  await expect(nav.getByRole('button')).toHaveCount(3);
+  await expect(nav.getByRole('button',{name:'行為觀察',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(nav.getByRole('button',{name:'行為觀察',exact:true})).toHaveCSS('color','rgb(9, 92, 193)');
   for (const tab of await nav.getByRole('button').all()) {
     await expect(tab).toBeInViewport();
     const bounds = (await tab.boundingBox())!;
@@ -52,12 +52,12 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
   }
   if (process.env.WORKSPACE_PREVIEW_DIR) {
     await page.setViewportSize({width:1280,height:900});
-    await page.locator('.rw-kpi-grid').waitFor();
+    await page.getByTestId('research-overview-panel').waitFor();
     await page.screenshot({path:process.env.WORKSPACE_PREVIEW_DIR+'/research.png'});
     await page.setViewportSize({width:320,height:844});
   }
-  await nav.getByRole('button',{name:'流程監測',exact:true}).press('Enter');
+  await page.getByTestId('research-view').selectOption('19');
   await expect(page).toHaveURL(/tab=processMap/);
-  await expect(nav.getByRole('button',{name:'流程監測',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(nav.getByRole('button',{name:'行為觀察',exact:true})).toHaveAttribute('aria-current','page');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

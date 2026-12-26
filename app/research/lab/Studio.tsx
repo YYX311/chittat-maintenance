@@ -16,11 +16,6 @@ type Profile = { name: string; version: number; options: Option[] };
 type Run = { id: string; created_at: string; options: Option[] };
 const initial = [40, 30, 30, 0, 0, 0, 0, 0];
 const number = (n: number) => Number(n.toFixed(5));
-const demoValues = [
-  [0.24, 4, 125000, 3, 2, 35, 3, 0.76],
-  [0.16, 6, 104000, 4, 1, 39, 2, 0.84],
-  [0.19, 5, 99000, 5, 1, 32, 1, 0.81],
-];
 export default function Studio({
   id,
   sample,
@@ -28,19 +23,11 @@ export default function Studio({
   api,
 }: {
   id: string;
-  sample: Sample | null;
+  sample: Sample;
   en: boolean;
   api: typeof read;
 }) {
   const t = (a: string, b: string) => (en ? b : a);
-  const demo = !id;
-  const [preview, setPreview] = useState<{
-    methods: Record<string, { ranks: number[] }>;
-    stats: Record<
-      string,
-      { firstShare: number; meanRank: number; rankShares: number[] }[]
-    >;
-  } | null>(null);
   const [weights, setWeights] = useState(initial),
     [concentration, setC] = useState(50),
     [method, setMethod] = useState("wsm"),
@@ -54,9 +41,7 @@ export default function Studio({
     [name, setName] = useState(""),
     [saved, setSaved] = useState("");
   const options = preset(weights);
-  const labels = demo
-    ? ["A", "B", "C"]
-    : en
+  const labels = en
       ? ["Not shown", "Shown"]
       : ["未展示", "已展示"];
   const [busy, wait] = useState(false);
@@ -73,7 +58,7 @@ export default function Studio({
     options.length < 2 ||
     !!(weights[0] && weights[7]);
   useEffect(() => {
-    setPreview(null);
+
     setResult(undefined);
     setProgress(0);
     setError("");
@@ -83,21 +68,11 @@ export default function Studio({
     if (invalid) return;
     let matrix: (string | number)[][];
     try {
-      matrix = demo
-        ? [
-            ["Criterion", ...options.map((o) => o.name)],
-            ["Direction", ...options.map((o) => o.direction)],
-            ["Weight", ...options.map((o) => o.weight)],
-            ...demoValues.map((v, i) => [
-              labels[i],
-              ...v.filter((_, k) => weights[k]),
-            ]),
-          ]
-        : observedMatrix(sample!.summary, options);
+      matrix = observedMatrix(sample.summary, options);
     } catch (e) {
       setError(
-        t("兩組必須具備全部選定指標。", "Both groups need complete metrics. ") +
-          String(e),
+        t("兩組必須具備全部選定指標。可將缺少資料的項目權重設為 0，再選擇兩項有記錄的指標。",
+          "Both groups need all selected measures. Set missing measures to zero weight and select at least two recorded measures."),
       );
       return;
     }
@@ -112,11 +87,11 @@ export default function Studio({
         if (data.error) failed();
         else if (data.result) {
           setResult(data.result);
-          setPreview(data.preview);
+
           worker?.terminate();
         } else setProgress(data.progress);
       };
-      worker.postMessage({ matrix, concentration, demo });
+      worker.postMessage({ matrix, concentration });
     }, 180);
     return () => {
       clearTimeout(timer);
@@ -148,28 +123,11 @@ export default function Studio({
     <>
       <article>
         <h3>
-          {demo
-            ? t(
-                "模擬數據 · 三個虛構方案",
-                "Simulation · three synthetic alternatives",
-              )
-            : t(
-                "符合資格的觀察組 · 不作策略排名",
-                "Eligible groups · descriptive scores only",
-              )}
+          {t("方法核對 · 組間極差標準化","Method check · Between-group min–max scaling")}
         </h3>
-        <p>
-          {demo
-            ? t(
-                "選擇已鎖定快照可分析實際觀察組。模擬值不會寫入研究樣本。",
-                "Choose a locked snapshot for observations. Demo values stay local.",
-              )
-            : t(
-                "兩組的極差標準化可放大微小差異。請對照原始值，得分不代表提示效果。",
-                "Two-group scaling can amplify small differences. Check raw values. Scores do not estimate effects.",
-              )}
-        </p>
-        {!demo && !sample?.summary.overlap.every(Boolean) && (
+        <p>{t("此處用各項可用值及組內中位數，與主頁固定量尺不同。兩組間微小差異也會被放大，不適用於推斷提示效果。",
+          "This check uses available values and group medians on a different scale. Min–max scaling can amplify tiny differences. Do not infer effects.")}</p>
+        {!sample?.summary.overlap.every(Boolean) && (
           <p role="alert">
             {t(
               "缺少共同支持，僅支持描述性分析。",
@@ -221,7 +179,7 @@ export default function Studio({
                     t("方向", "Direction"),
                     t("權重", "Weight"),
                     "%",
-                    ...(demo ? [] : labels.map((l) => l + " n/N")),
+                    ...labels.map((l) => l + " n/N"),
                   ].map((k) => (
                     <th key={k}>{k}</th>
                   ))}
@@ -256,7 +214,7 @@ export default function Studio({
                       <td>
                         {total ? ((weights[i] / total) * 100).toFixed(1) : "—"}
                       </td>
-                      {!demo &&
+                      {
                         sample?.summary.groups.slice(1).map((g, j) => (
                           <td key={j}>
                             {g[field].n}/{g.returned.n}
@@ -313,7 +271,7 @@ export default function Studio({
           <progress value={progress} max={5000} />
         )}
         {status && <p role="status">{status}</p>}
-        {result && !demo && (
+        {result && (
           <div className="actions">
             <button
               className="primary"
@@ -368,7 +326,7 @@ export default function Studio({
             )}
           </div>
         )}
-        {!demo &&
+        {
           runs.map((r) => (
             <div className="archive" key={r.id}>
               <span>
@@ -504,49 +462,6 @@ export default function Studio({
                 ))}
               </select>
             </div>
-            {demo && preview && (
-              <div className="scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      {(en
-                        ? [
-                            "Demo",
-                            "Rank",
-                            "First share",
-                            "Mean rank",
-                            "Rank shares",
-                          ]
-                        : [
-                            "模擬方案",
-                            "名次",
-                            "首位佔比",
-                            "平均名次",
-                            "各名次佔比",
-                          ]
-                      ).map((k) => (
-                        <th key={k}>{k}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.stats[method].map((v, i) => (
-                      <tr key={i}>
-                        <th>{labels[i]}</th>
-                        <td>{preview.methods[method].ranks[i]}</td>
-                        <td>{(v.firstShare * 100).toFixed(1)}%</td>
-                        <td>{number(v.meanRank)}</td>
-                        <td>
-                          {v.rankShares
-                            .map((x) => (x * 100).toFixed(1) + "%")
-                            .join(" / ")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
             <p>
               WSM · {t("得分交點", "Score crossings")}{" "}
               {selected?.crossings

@@ -106,10 +106,10 @@ export default function BehaviorDaily({ data, onAnalyze, onDetails }: DailyProps
 
       <div className={styles.next}>
         <div>
-          <h3>填單時越費神，越容易被退回嗎？</h3>
-          <p>另用研究樣本對照操作記錄、自評與首次覆核結果。</p>
+          <h3>哪些工單需要再處理？</h3>
+
         </div>
-        <button type="button" onClick={onAnalyze}>分析研究樣本</button>
+        <button type="button" onClick={onAnalyze}>查看因素分析</button>
       </div>
     </section>
   );

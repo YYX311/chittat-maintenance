@@ -4,6 +4,14 @@
 
 ## 中文
 
+### v1.2.0 交接研究工作台
+
+- **行為觀察**、**因素分析**、**AI 訓練資料**共用香港日期，預設近 30 天，排除已標記的測試工單。舊版詳情連結提供回到主頁的按鈕。
+- 首次通過與退回各計一次。補交和維修部修正另計。業務數據自動更新，不必建立研究或調整取樣設定。
+- 研究樣本另列版本和截點。心理自評只來自實際填答，訓練候選檔仍需符合研究條件的鎖定快照。沒有可用樣本時只顯示業務統計。
+- 兩個業務端的帳戶頁統一顯示姓名、角色與操作選單。
+
+
 [交接行為研究原型 v1.1](docs/behavior-prototype.md#中文) 將日常交接、操作與感受的配對分析、首次退回預測資料串連起來。
 
 公开协作源码基于脱敏版本 `a317659`。参阅[研究采样说明](docs/research-sampling.md)。定时快照仅保留为 [配置示例](docs/research-snapshot.yml.example)。请勿提交员工资料、密钥或生产数据。
@@ -70,6 +78,14 @@ npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
 ```
 
 ## English
+
+### v1.2.0 Handoff research workspace
+
+- **Behavior observation**, **Factor analysis** and **AI training data** share Hong Kong dates. The default interval is 30 days and excludes marked test orders. Old detail links include a way back.
+- First passes and returns are separate from repeat submissions and office corrections. Business totals refresh automatically without study setup.
+- Research samples retain a separate version and cutoff. Ratings require actual responses. Candidate files require eligible frozen research snapshots. With no sample the workspace shows operational counts only.
+- Both business roles share a compact account page with identity, role and actions.
+
 
 Field technicians submit service records and photos. The maintenance office reviews them, requests corrections and issues versioned quotations and invoices through a 12-column INDEX. Photos and signed PDFs require authorization.
 

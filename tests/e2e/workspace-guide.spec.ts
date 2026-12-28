@@ -24,6 +24,8 @@ test("first visit is guided, repeat visits are direct, and sign out can be cance
   await expect(intro).toContainText("下載服務單 PDF");
   await intro.getByText("開始使用").click();
   await page.getByRole("navigation").getByRole("button",{name:"我的",exact:true}).click();
+  await expect(page.locator(".account-identity")).toContainText("維修人員");
+  await page.screenshot({path:"tmp/account-12.png"});
   await page.getByText("加入主畫面",{exact:true}).click();
   await page.getByRole("button",{name:"iPhone / iPad"}).click();
   await expect(page.locator(".install-steps li")).toHaveCount(3);
@@ -46,7 +48,9 @@ test("research scenario preview, range controls and logout",async({page})=>{
   await page.getByLabel("密碼",{exact:true}).fill(process.env.E2E_PASSWORD!);
   await page.getByRole("button",{name:"登入",exact:true}).click();
   await page.getByTestId("research-tab-reports").click();
-  await page.getByTestId("research-view").selectOption("20");
+  await expect(page.getByTestId("handoff-evidence")).toContainText("首次退回預測");
+  await expect(page.getByTestId("research-view")).toHaveCount(0);
+  await page.goto("/research?tab=codings&view=coding");
   await expect(page.locator('input[type=date]')).toHaveCount(2);
   await page.getByRole("button",{name:/提交前防錯/}).click();
   await page.getByText("生成並預覽數據包").click();

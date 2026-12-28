@@ -74,8 +74,9 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
     try {
       const c: Catalog = await read("protocols");
       const live = c.versions[0]?.stage === "pilot";
+      const frozen=c.snapshots.find(s=>s.protocol===c.versions[0]?.id && s.scope===c.versions[0]?.stage);
       const key =
-        selection ??
+        selection ?? (tab===17 && live ? frozen?.id : undefined) ??
         (live
           ? ""
           : (c.snapshots.find(
@@ -102,6 +103,12 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
     void refresh(selection || undefined);
     return () => { seq.current++; };
   }, []);
+  useEffect(()=>{
+    if(tab===17 && cat && !id && stage===2){
+      const locked=cat.snapshots.find(s=>s.protocol===p?.id && s.scope==="pilot");
+      if(locked)void refresh(locked.id);
+    }
+  },[tab,cat,id,stage,p?.id]);
   async function act(path: string, data?: unknown, file?: string) {
     if (busy) return;
     wait(true);
@@ -253,7 +260,9 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
       </small>
     </article>
   );
-  const behaviorProps={id,sample,navigate,en,stage,ready:!!cat?.ready,mcdaEnabled:cat?.mcdaEnabled!==false};
+  const behaviorProps={id,sample,navigate,en,mcdaEnabled:cat?.mcdaEnabled!==false};
+  const compact=tab===7||tab===17;
+  if(compact && !loading && !sample?.rows.length && !error)return null;
   const menu = (i: number) => <button onClick={()=>navigate(i)}>{tabs[i]} →</button>;
   const captions = en
     ? ["Reviewed", "First returns", "Display / eligible", "Effort · median"]
@@ -262,17 +271,20 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
     <div className="lab">
       <div className="layout">
         <section>
-          <header>
+          {compact ? sample && <div className="study-scope">
+            <b>{id?"已鎖定研究樣本":"試點研究樣本"} · V{sample.protocol.version} · {sample.rows.length} 宗</b>
+            <span>截至 {date(sample.cutoff)} · 獨立於上方日曆</span>
+          </div> : <header>
             <div>
-              {![7,17].includes(tab) && <small>
+              <small>
                 {t("自願參與樣本", "Voluntary sample")} /{" "}
                 {id && sample && tab!==1 && tab!==9 && tab!==10
                   ? "V"+sample.protocol.version+" · "+phase(sample.protocol.stage)+" · "+date(sample.cutoff)
                   : p
                   ? "V" + p.version + " · " + phase(p.stage)
                   : t("尚未開始", "Not started")}
-              </small>}
-              <h2>{tab===7?t("從操作記錄看交接體驗","Handoff experience"):tab===17?t("首次退回預測","First-return prediction"):tabs[tab]}</h2>
+              </small>
+              <h2>{tabs[tab]}</h2>
             </div>
             {cat && ![1,9,10].includes(tab) && (
               <div className="actions">
@@ -301,8 +313,8 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
                 </button>
               </div>
             )}
-          </header>
-          {error && <p role="alert">{error}</p>}
+          </header>}
+          {error && <p role="alert">{compact ? (sample ? "未能匯出研究資料" : "未能載入研究樣本") : error} {compact && <button onClick={()=>refresh(id||undefined)}>重試</button>}</p>}
           {loading ? (
             <p role="status">{t("讀取資料中…", "Loading…")}</p>
           ) : (

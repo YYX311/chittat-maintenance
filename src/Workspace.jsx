@@ -3827,7 +3827,7 @@ export default function Workspace() {
     );
   else if (["worker-profile", "account", "users"].includes(route.screen))
     content = (
-      <section className="ux-panel">
+      <section className={route.screen === "users" ? "ux-panel" : "account-hub"}>
         <h1>
           {route.screen === "users"
             ? t("員工名冊", "Staff directory")
@@ -3853,10 +3853,15 @@ export default function Workspace() {
           </>
         ) : (
           <>
-            <h2 className="account-name">{account.name}</h2>
-            <p>{account.phone}</p>
-            <Btn onClick={()=>setModal("guide")}>{t("查看使用指引","View quick guide")}</Btn>
-            <AppInstallControl state={appInstall} t={t} />
+            <div className="account-identity">
+              <span aria-hidden="true">{Array.from(account.name.trim())[0]?.toUpperCase()}</span>
+              <div><h2 className="account-name">{account.name}</h2><p>{account.phone}</p></div>
+              <strong>{worker?t("維修人員","Technician"):t("維修部","Office")}</strong>
+            </div>
+            <div className="account-options">
+              <button type="button" onClick={()=>setModal("guide")}>{t("查看使用指引","View quick guide")}<CaretRight aria-hidden="true"/></button>
+              <AppInstallControl state={appInstall} t={t} />
+            </div>
           </>
         )}
         <Btn onClick={logout}>{t("登出／切換帳戶", "Sign out / switch account")}</Btn>

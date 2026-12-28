@@ -38,6 +38,8 @@ export interface KpiMetricCardV1 {
 }
 
 export interface ResearchDataHealthV1 {
+  firstReview?: { passed:number; returned:number };
+  officeCorrections?: number;
   stepTime?: Array<{role:string; activeMs:number; idleMs:number; hiddenMs:number; segments:number; legacy:number}>;
   telemetryCoverageRate: number | null;
   totalEpisodes: number;
@@ -1129,6 +1131,11 @@ export async function getResearchOverviewV1(
     rangeTo: query.to,
     computedAt: now.toISOString(),
     dataHealth: {
+      firstReview: {
+        passed: currentEpisodes.filter(ep => ep.firstPass === true).length,
+        returned: currentEpisodes.filter(ep => ep.firstPass === false).length,
+      },
+      officeCorrections: totalCurrentCorrections,
       stepTime: timeResult.rows as ResearchDataHealthV1["stepTime"],
       telemetryCoverageRate,
       totalEpisodes,

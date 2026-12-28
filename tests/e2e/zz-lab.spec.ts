@@ -1,3 +1,4 @@
+import {viewUrl} from "../../src/features/research-workbench/views";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -351,18 +352,24 @@ test("Lab | worker → initial review → snapshot → export", async ({
     page.locator("svg[data-zr-dom-id],.lab-chart svg").first(),
   ).toBeVisible({ timeout: 30000 });
   await page.getByTestId("research-tab-analysis").click();
-  await expect(page.locator("#snapshot")).toHaveValue(snap);
-  const picker=page.getByTestId("research-view");
+  await expect(page.locator(".study-scope")).toContainText("已鎖定研究樣本");
+  await expect(page.getByTestId("research-view")).toHaveCount(0);
+  const visit=async(i:number)=>{
+    await page.goto(viewUrl(i));
+    if(![1,9,10].includes(i)){
+      await page.locator("#snapshot").selectOption(snap);
+      await expect(page.locator("#snapshot")).toBeEnabled();
+    }
+  };
   await expect(page.getByRole("heading",{name:"操作和感受，怎樣量度？"})).toBeVisible();
   await expect(page.locator(".be-pair")).toContainText("受阻時，填單更費力嗎？");
   await page.getByRole("button",{name:/反覆修改/}).click();
   await expect(page.locator(".be-pair")).toContainText("重填時，填單更費力嗎？");
-  await page.getByLabel("權重偏好").selectOption("interaction");
-  await expect(page.locator(".be-key")).toContainText("曾受阻 35%");
+  await expect(page.locator(".be-key")).toContainText("曾受阻 20%");
   await page.getByRole("button",{name:/填單費力/}).click();
   await expect(page.locator(".be-outcome")).toContainText("首次退回");
   await page.screenshot({ path:"tmp/factor-screen.png", fullPage:true });
-  await picker.selectOption("5");
+  await visit(5);
   await expect(page.getByRole("heading", { name: "智能提示分析" })).toBeVisible(
     { timeout: 30000 },
   );
@@ -380,19 +387,15 @@ test("Lab | worker → initial review → snapshot → export", async ({
     .toBeTruthy();
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
-  for (const [group,keys] of Object.entries({
-    laboratory:[1,11,10], reports:[9,17], analysis:[0,2,3,4,5,6,18,8,7]
-  })) {
-    await page.getByTestId("research-tab-"+group).click();
-    for (const key of keys) {
-      await picker.selectOption(String(key));
-      await expect(picker).toHaveValue(String(key));
-      await expect(page.locator(".lab h2").first()).toBeVisible({timeout:30000});
-      await expect(page.getByText("讀取資料中…")).toHaveCount(0);
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
-    }
+  for (const key of [1,11,10,9,0,2,3,4,5,6,18,8]) {
+    await visit(key);
+    await expect(page.getByTestId("research-parent")).toBeVisible();
+    await expect(page.locator(".lab h2").first()).toBeVisible({timeout:30000});
+    await expect(page.getByText("讀取資料中…")).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
   }
-  await expect(page.locator("#snapshot")).toHaveValue(snap);
+  await page.getByTestId("research-parent").click();
+  await expect(page.locator(".study-scope")).toContainText("已鎖定研究樣本");
   await page.screenshot({path:"tmp/mobile-factors.png",fullPage:true});
   await page.getByTestId("research-tab-reports").click();
   await expect(page.getByTestId("training-download")).toBeEnabled();
@@ -409,14 +412,14 @@ test("Lab | worker → initial review → snapshot → export", async ({
   expect(manifest.aggregateContext.mcda.weights).toEqual([20,20,30,30]);
   expect(manifest.aggregateContext.mcda.groups[0].burden).toBeNull();
   await page.getByTestId('research-tab-analysis').click();
-  await picker.selectOption("8");
+  await visit(8);
   await expect(page.getByText(/兩組必須具備/)).toBeVisible();
   await page.getByRole("button",{name:"重算此設定"}).click();
   await expect(page.getByText("綜合得分", { exact: true })).toBeVisible({timeout:30000});
   await page.locator("#snapshot").selectOption("");
   await expect(page.getByRole("heading",{name:"請先選擇鎖定快照"})).toBeVisible();
   await expect(page.getByText(/三個虛構方案/)).toHaveCount(0);
-  await picker.selectOption("7");
+  await page.getByTestId("research-parent").click();
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.screenshot({ path: "tmp/empty-factors.png", fullPage: true });
   // Display-only fixture after real API, permission and file checks. Never saved or exported.
@@ -430,7 +433,7 @@ test("Lab | worker → initial review → snapshot → export", async ({
       fatigue:2+i%4 };
   });
   await page.route("**/research/lab/summary?*",route=>route.fulfill({json:{...data,rows}}));
-  await page.locator("#snapshot").selectOption(snap);
+  await page.reload();
   await expect(page.locator(".be-pair")).toContainText("24/24");
   await expect(page.locator(".be-group").first()).toContainText("24/24");
   await expect(page.locator(".be-group .be-track i")).toHaveCount(8);

@@ -1010,6 +1010,8 @@ export interface KpiMetricCardV1 {
 }
 
 export interface ResearchDataHealthV1 {
+  firstReview?: { passed:number; returned:number };
+  officeCorrections?: number;
   stepTime?: Array<{role:string; activeMs:number; idleMs:number; hiddenMs:number; segments:number; legacy:number}>;
   telemetryCoverageRate: number | null;
   totalEpisodes: number;

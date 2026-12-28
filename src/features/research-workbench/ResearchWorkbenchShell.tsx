@@ -31,7 +31,8 @@ import "../../../app/research/lab/behavior.css";
 
 import dynamic from "next/dynamic";
 import BehaviorDaily from "./BehaviorDaily";
-import { views,sections,sectionFor } from "./views";
+import HandoffEvidence from "./HandoffEvidence";
+import { views,sectionFor } from "./views";
 const Panel = dynamic(()=>import("../../../app/research/lab/ResearchPanel"),{ssr:false});
 const HistoryPanel = dynamic(()=>import("../../../app/research/lab/Lab"),{ssr:false});
 function defaultView(tab:ResearchWorkbenchTab) {
@@ -111,9 +112,13 @@ function ResearchWorkbenchInner({
   const [en,language] = useState(false);
   const sampling = view === 13;
   const research = (view >= 0 && view <= 12) || view===17 || view===18;
-  const section=sectionFor(view);
+  const primaryStudy=view===7||view===17;
+  const detail=![16,7,17].includes(view);
+  const parent=sectionFor(view);
+  const section=parent==="laboratory"?"analysis":parent;
+  const daily=view===16||primaryStudy;
   const go=(i:number)=>navigateTab(views[i][0],i);
-  const localEn=en&&research&&view!==12;
+
   const [today, setToday] = useState(() => hongKongDay());
   useEffect(() => {
     const tick = () => setToday(hongKongDay());
@@ -127,19 +132,19 @@ function ResearchWorkbenchInner({
   const periodsKey = ["research", "periods"] as const;
   const periodQuery = useQuery({
     queryKey: periodsKey,
-    enabled: !research,
+    enabled: !research && !daily,
     queryFn: ({ signal }) => fetchResearchPeriods(undefined, signal),
     staleTime: 20_000,
     refetchInterval: 30_000,
   });
   const periods = periodQuery.data?.periods ?? [];
   const [selectedPeriod, setPeriodSelection] = useState("all");
-  const period = periods.find(p => p.id === selectedPeriod);
-  const periodId = selectedPeriod === "all" ? undefined : selectedPeriod;
+  const period = daily ? undefined : periods.find(p => p.id === selectedPeriod);
+  const periodId = daily || selectedPeriod === "all" ? undefined : selectedPeriod;
   const firstDay = period && hongKongDate(period.startedAt);
   const stop = period?.endedAt ?? (periodId === "before" ? periods.at(-1)?.startedAt : undefined);
   const lastDay = stop ? hongKongDate(new Date(Date.parse(stop)-1).toISOString()) : today;
-  const [preset, setPreset] = useState(1);
+  const [preset, setPreset] = useState(30);
   const [custom, setCustom] = useState({from:today, to:today});
   const from = preset ? new Date(Date.parse(lastDay)-(preset-1)*86400000).toISOString().slice(0,10) : custom.from;
   const to = preset ? lastDay : custom.to;
@@ -160,7 +165,7 @@ function ResearchWorkbenchInner({
     setPreset(days);
     setCustom(dates);
   }
-  const excludeTestParam: "0" | "1" = excludeTest ? "1" : "0";
+  const excludeTestParam: "0" | "1" = (daily || excludeTest) ? "1" : "0";
 
   useEffect(() => {
     const sync = () => {
@@ -168,7 +173,9 @@ function ResearchWorkbenchInner({
       const slug = new URLSearchParams(location.search).get("view");
       const index = views.findIndex(([group,key])=>group===current && key===slug);
       setTab(current);
-      setView(index<0 ? defaultView(current) : index);
+      const next=index<0 ? defaultView(current) : index;
+      if([16,7,17].includes(next)) setPeriodSelection("all");
+      setView(next);
     };
     sync();
     window.addEventListener("popstate", sync);
@@ -177,6 +184,7 @@ function ResearchWorkbenchInner({
 
   const navigateTab = useCallback((next: ResearchWorkbenchTab, index=defaultView(next)) => {
     if(next===tab && index===view)return;
+    if ([16,7,17].includes(index) && periodId) setCalendar(1);
     setView(index);
     setTab(next);
     if (typeof window !== "undefined") {
@@ -187,7 +195,7 @@ function ResearchWorkbenchInner({
       window.history.pushState(null, "", url);
       window.scrollTo({ top: 0 });
     }
-  }, [tab,view]);
+  }, [tab,view,periodId,today]);
 
   const handleInsightJump = useCallback(
     (target: ResearchInsightTargetTab) => {
@@ -200,7 +208,7 @@ function ResearchWorkbenchInner({
     ...range,
     periodId,
     excludeTest: excludeTestParam,
-    enabled: periodQuery.isSuccess && !research && tab === "overview",
+    enabled: daily || (periodQuery.isSuccess && tab === "overview"),
   });
 
   const processMapQuery = useResearchProcessMapV1({
@@ -222,19 +230,19 @@ function ResearchWorkbenchInner({
   // Redirect to login gate if any active research endpoint returns 401/403
   useEffect(() => {
     const activeErr =
-      tab === "overview"
+      daily || tab === "overview"
         ? overviewQuery.error
         : tab === "processMap"
           ? processMapQuery.error
           : tab === "laboratory"
             ? laboratoryQuery.error
             : null;
-    if (!research && (isAuthError(activeErr) || isAuthError(periodQuery.error))) {
+    if ((!research || primaryStudy) && (isAuthError(activeErr) || (!daily && isAuthError(periodQuery.error)))) {
       onRequireLogin();
     }
   }, [
     tab,
-    research,
+    research, daily, primaryStudy,
     periodQuery.error,
     overviewQuery.error,
     processMapQuery.error,
@@ -276,7 +284,6 @@ function ResearchWorkbenchInner({
           <h1>交接行為研究</h1>
         </div>
         <div className="rw-header-actions">
-          <button className="rw-btn-ghost" data-testid="research-tab-laboratory" aria-current={section==="laboratory"?"page":undefined} onClick={()=>go(1)}>取樣設定</button>
           <a className="rw-link" href={BUSINESS_SIGN_IN_URL}>
             返回業務系統
           </a>
@@ -302,32 +309,28 @@ function ResearchWorkbenchInner({
               onClick={() => navigateTab(item.id)}
               data-testid={`research-tab-${item.id}`}
             >
-              <span aria-hidden="true">0{RESEARCH_WORKBENCH_TABS.indexOf(item)+1}</span>{item.label}
+              {item.label}
             </button>
           ))}
         </nav>
       </div>
 
       <main className="rw-main">
-        <div className="be-tools">
-          <label>{localEn?"View":"檢視"}
-            <select data-testid="research-view" value={view} onChange={e=>go(Number(e.target.value))}>
-              {sections[section].map(i=><option key={i} value={i}>{views[i][localEn?3:2]}</option>)}
-            </select>
-          </label>
-          <span>{research?(localEn?"Study sample · independent of calendar":"研究樣本 · 獨立於日曆篩選"):sampling?"舊版獨立取樣":"業務記錄 · 香港時間"}</span>
+        {detail && <div className="be-tools">
+          <button className="rw-btn-ghost" data-testid="research-parent" onClick={()=>navigateTab(section)}>
+            ← 返回{RESEARCH_WORKBENCH_TABS.find(item=>item.id===section)?.label}
+          </button>
           {research && view!==12 && <button className="rw-btn-ghost" onClick={()=>language(!en)}>{en?"繁中":"English"}</button>}
-        </div>
-        {!research&&periodQuery.isPending && <p role="status">正在讀取取樣時間表…</p>}
-        {!research&&periodQuery.isError && <div className="rw-filter-bar" role="alert">
-          無法讀取取樣時間表。
+        </div>}
+        {!daily&&!research&&periodQuery.isPending && <p role="status">正在讀取交接記錄…</p>}
+        {!daily&&!research&&periodQuery.isError && <div className="rw-filter-bar" role="alert">
+          無法讀取交接記錄。
           <button type="button" className="rw-btn-ghost" onClick={() => void periodQuery.refetch()}>重試</button>
         </div>}
-        {(research||periodQuery.isSuccess) && <>
-        {view===12 ? <HistoryPanel/> : research ?
-          <Panel tab={view} en={en} selection={snapshot} remember={remember} navigate={i=>navigateTab(views[i][0],i)}/> :
-        sampling ? <ResearchSampling periods={periods}/> : <>
-        <div className="rw-filter-bar" data-testid="research-filter-bar">
+        {view===12 ? <HistoryPanel/> : research && !primaryStudy ?
+          <Panel tab={view} en={en} selection={snapshot} remember={remember} navigate={go}/> :
+        (daily || periodQuery.isSuccess) && (sampling ? <ResearchSampling periods={periods}/> : <>
+        <div className={"rw-filter-bar"+(daily?" handoff-filter":"")} data-testid="research-filter-bar">
           <div className="rw-filter-controls">
             <div className="rw-switch" role="group" aria-label="快捷日期">
               {[1,7,30].map(days=><button type="button" key={days} aria-pressed={!periodId && preset===days}
@@ -357,7 +360,7 @@ function ResearchWorkbenchInner({
                 }}
               />
             </label>
-            {periods.length>0 && <label className="rw-period-select">
+            {!daily && periods.length>0 && <label className="rw-period-select">
               <select aria-label="回看時段" value={selectedPeriod} onChange={e=>{
                 const id=e.target.value;
                 setCalendar(id==="all" ? 1 : 93, range, id);
@@ -368,7 +371,7 @@ function ResearchWorkbenchInner({
               </select>
             </label>}
 
-            <div className="rw-test-filter"><label className="rw-checkbox-label">
+            {!daily && <div className="rw-test-filter"><label className="rw-checkbox-label">
               <input
                 type="checkbox"
                 checked={excludeTest}
@@ -382,10 +385,10 @@ function ResearchWorkbenchInner({
             </label><span className="rw-filter-help">
               <button type="button" aria-label="排除測試資料說明" aria-describedby={testFilterHint}>?</button>
               <span id={testFilterHint} role="tooltip">排除系統標記為測試或灰度驗收的記錄。取消勾選可連同這些記錄查看。</span>
-            </span></div>
+            </span></div>}
           </div>
 
-          {tab !== "codings" && (
+          {!daily && tab !== "codings" && (
             <button
               type="button"
               className="rw-btn-ghost"
@@ -404,6 +407,11 @@ function ResearchWorkbenchInner({
           </p>}
         </div>
 
+        {primaryStudy && <>
+          {overviewQuery.error ? <p role="alert">無法取得交接記錄。<button className="rw-btn-ghost" onClick={()=>void overviewQuery.refetch()}>重試</button></p>
+            : overviewQuery.data ? <HandoffEvidence data={overviewQuery.data} training={view===17}/> : <p role="status">正在讀取交接記錄…</p>}
+          <Panel tab={view} en={false} selection={snapshot} remember={remember} navigate={go}/>
+        </>}
         {tab === "overview" && (
           view===16 && overviewQuery.data && !overviewQuery.error ?
           <BehaviorDaily data={overviewQuery.data} onAnalyze={()=>go(7)} onDetails={()=>go(15)}/> :
@@ -447,8 +455,7 @@ function ResearchWorkbenchInner({
             defaultExcludeTest={excludeTestParam}
           />
         )}
-        </>}
-        </>}
+        </>)}
       </main>
     </div>
   );

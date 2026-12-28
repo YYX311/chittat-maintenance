@@ -41,6 +41,10 @@ async function handle(req: Request) {
     if (!["participation", "decisions"].includes(path))
       assertResearchAdminV1(user);
     const body = post ? await parseJsonBodyV1(req) : null;
+    // The optional study sits below the independent business counters.
+    // An intentionally disabled lab has no active catalogue, not a failed dashboard.
+    if (!post && path === "protocols" && process.env.LAB_ENABLED === "false")
+      return Response.json({versions:[], snapshots:[], ready:false, mcdaEnabled:false}, {headers});
     if (path !== "participation" && process.env.LAB_ENABLED === "false")
       reject("研究中心暫停開放", 503);
     const id = url.searchParams.get("id");

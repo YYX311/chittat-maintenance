@@ -36,6 +36,8 @@ const OVERVIEW_KEYS = [
 ].sort();
 
 const DATA_HEALTH_KEYS = [
+  "firstReview",
+  "officeCorrections",
   "stepTime",
   "telemetryCoverageRate",
   "totalEpisodes",
@@ -824,6 +826,8 @@ test("Loop 8 end-to-end: §8.1 overview, §8.2 process-map, §8.3 laboratory, §
     // Test case excluded => 2 episodes (Case A & Case B)
     assert.deepEqual(overview.dataHealth.stepTime,[{role:"worker",activeMs:45000,idleMs:120000,hiddenMs:540000,segments:1,legacy:0}]);
     assert.equal(overview.dataHealth.totalEpisodes, 2);
+    assert.deepEqual(overview.dataHealth.firstReview, {passed:1,returned:1});
+    assert.equal(overview.dataHealth.officeCorrections,1); // Office corrected Case A's model field.
     assert.equal(overview.dataHealth.activeWorkerCount, 1);
     assert.equal(overview.dataHealth.missingTimingCount, 1);
     assert.equal(overview.dataHealth.telemetryCoverageRate, 0.5);

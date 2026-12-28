@@ -5,7 +5,7 @@ import { behaviorFactors,effortContrast,signalFields,signalSummary,type Profile 
 import { trainingSummary } from "../../../lib/v1/lab-training";
 import "./behavior.css";
 
-type Props={sample:Sample|null; id:string; en:boolean; navigate:(i:number)=>void; ready:boolean; stage:number; mcdaEnabled?:boolean};
+type Props={sample:Sample|null; id:string; en:boolean; navigate:(i:number)=>void; mcdaEnabled?:boolean};
 const fmt=(n:number|null)=>n==null?"—":Number(n.toFixed(1)).toString();
 const pct=(n:number,d:number)=>d?fmt(n*100/d)+"%":"—";
 type T=(zh:string,en:string)=>string;
@@ -21,21 +21,11 @@ function signalLabels(t:T){
   ];
 }
 
-function SourceNotice({ready,stage,navigate,en,id,sample}:Props) {
-  const t:T=(a,b)=>en?b:a;
-  if(sample && id)return null;
-  const freeze=stage===2||stage===3;
-  return <div className="be-note">
-    <div><strong>{sample?t("試點資料仍會更新","Live pilot data can change"):!ready?t("專項採集未啟用","Study collection disabled"):freeze?t("尚未選擇鎖定樣本","Choose a frozen sample"):t("尚無研究樣本","No study sample selected")}</strong>
-    <span>{freeze?t("固定一份資料後即可準備訓練檔。","Freeze a copy to prepare training data."):t("日常工單獨立統計，只有參與研究的配對記錄才會納入。","Operational totals stay separate. Only participating pairs enter this study.")}</span></div>
-    <button onClick={()=>navigate(freeze?9:!ready?11:1)}>{freeze?t("管理快照","Snapshots"):!ready?t("檢查設定","Check settings"):t("取樣設定","Study setup")}</button>
-  </div>;
-}
 export function Factors(props:Props){
   const {en,id,sample,navigate}=props;
   const t:T=(a,b)=>en?b:a;
   const [index,pick]=useState(0);
-  const [profile,setProfile]=useState<Profile>("balanced");
+  const profile:Profile="balanced";
   const labels=signalLabels(t);
   const signals=useMemo(()=>signalFields.map(k=>signalSummary(sample?.rows??[],k)),[sample]);
   const a=signals[index];
@@ -48,7 +38,6 @@ export function Factors(props:Props){
   const shown=[t("未展示","Not shown"),t("已展示","Shown")];
   const complete=groups.every(g=>g.ready);
   return <div className="be">
-    <SourceNotice {...props}/>
     <div className="be-sheet">
       <div className="be-heading"><h3>{t("操作和感受，怎樣量度？","How do we measure behavior and effort?")}</h3>
       <span>{t("首次覆核","First reviews")} · {sample?sample.rows.length:"—"}</span></div>
@@ -85,9 +74,7 @@ export function Factors(props:Props){
     {props.mcdaEnabled!==false && <div className="be-sheet">
       <div className="be-heading"><div><h3>{t("有提示和沒提示，填單負擔差多少？","How does form burden vary by prompt display?")}</h3>
       <span>{t("多準則分析 MCDA · 越低表示負擔越小","MCDA · Lower means less burden")}</span></div>
-      <select aria-label={t("權重偏好","Weights")} value={profile} onChange={e=>setProfile(e.target.value as Profile)}>
-        <option value="balanced">{t("均衡","Balanced")}</option><option value="experience">{t("重視感受","Experience")}</option><option value="interaction">{t("重視操作","Interaction")}</option>
-      </select></div>
+</div>
       <div className="be-key">{[t("曾受阻","Blocked"),t("曾重填","Refilled"),t("填單費力","Effort"),t("當下疲勞","Fatigue")].map((label,i)=>
         <span key={i}><i className={"be-c"+i}/>{label} {result.weights[i]}%</span>)}</div>
       {groups.map((g,i)=><div key={i} className="be-group">
@@ -100,7 +87,7 @@ export function Factors(props:Props){
         groups.some(g=>!g.overlap)?t("兩組在相同工單條件下沒有重疊，不能判定提示有效。","No common support. The scores cannot establish prompt effectiveness."):t("僅描述組別差異，未控制其他因素。","Descriptive group comparison, without adjustment.")} {t("符合條件但展示不明","Unknown exposure")} {result.unknownExposure} · {t("不評分個人","No individual scores")}</p>
       <p>{t("按受阻比例、重填比例和兩題自評加權。自評按量尺換算至 0–100，退回結果獨立驗證。","Weights combine blocked and refill rates with both ratings rescaled to 0–100. Returns are a separate outcome.")}</p>
       <div className="be-foot"><button onClick={()=>navigate(18)}>{t("查閱統計依據","Inspect statistics")}</button>
-      <button disabled={!id||!sample} onClick={()=>navigate(8)}>{t("進階權重與敏感度","Advanced sensitivity")}</button>
+
       <button className="primary" onClick={()=>navigate(17)}>{t("準備 AI 樣本","Prepare AI data")}</button></div>
     </div>}
   </div>
@@ -108,12 +95,11 @@ export function Factors(props:Props){
 
 type TrainingProps=Props & {busy:boolean;download:()=>void};
 export function Training(props:TrainingProps){
-  const {sample,id,en,busy,download,navigate}=props;
+  const {sample,id,en,busy,download}=props;
   const t:T=(a,b)=>en?b:a;
   const s=useMemo(()=>sample?trainingSummary(sample):null,[sample]);
   const ready=Boolean(id&&s?.count&&sample?.protocol.config.notice==="voluntary-v1"&&["pilot","formal"].includes(sample.protocol.stage));
   return <div className="be">
-    <SourceNotice {...props}/>
     <div className="be-sheet">
       <span className="be-eyebrow">{t("監督學習 · 首次提交時預測","Supervised learning · At first submission")}</span>
       <h3>{t("這張工單會被首次退回嗎？","Will this order be returned at first review?")}</h3>
@@ -131,7 +117,7 @@ export function Training(props:TrainingProps){
       <div className="be-features">{Object.entries({itemCount:t("工作項目數","Items"),flagCount:t("核對項目數","Flags"),validationBlocks:t("校驗攔截","Blocks"),refillCount:t("重填次數","Refills"),activeTimeBand:t("活躍時間分組","Active time band"),offline:t("核對時離線","Offline")}).map(([key,label])=>
         <div key={key}><b>{label}</b><span>{s?(s.count-s.missing[key])+" / "+s.count:"—"}</span></div>)}</div>
       <p>{t("自評、覆核後資料及 MCDA 分數不放入預測欄位。開啟綜合分析時，資料說明另附均衡權重的群組結果。","Self-reports, review data and MCDA scores stay out of predictors. When enabled, the manifest includes balanced group comparisons.")}</p>
-      <div className="be-foot"><button onClick={()=>navigate(9)}>{t("管理快照","Snapshots")}</button>
+      <div className="be-foot">
         <button data-testid="training-download" disabled={!ready||busy} className="primary" onClick={download}>{busy?t("準備中…","Preparing…"):t("下載候選資料包","Download candidate ZIP")}</button></div>
       <p>{t("僅限鎖定快照 · JSONL 樣本、資料說明與校驗碼。訓練前須另核對使用授權。","Frozen data only · JSONL, manifest and checksums. Verify permission before training.")}</p>
     </div>

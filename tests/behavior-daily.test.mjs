@@ -32,7 +32,7 @@ test("daily handoff keeps empty days separate from historical first reviews and 
   assert.match(html, /所選期間暫無服務單交接數據/);
   assert.match(html, /2026-10-12 起，0%，已覆核 3 宗/);
   assert.match(html, /2026-10-19 起，無首次覆核/);
-  assert.match(html, /分析研究樣本/);
+  assert.match(html, /查看因素分析/);
   assert.match(html, /查看交接明細/);
 });
 
@@ -54,4 +54,16 @@ test("daily handoff uses first review denominator and counts only active segment
   assert.match(html, /表單操作估計<\/dt><dd>1.5 分鐘/);
   assert.match(html, /表單操作估計<\/dt><dd>—/);
   assert.doesNotMatch(html, /16.5 分鐘|0 分鐘/);
+});
+
+test("business reviews separate passes, returns and repeat submissions without imputing research data", async()=>{
+  const {default:Evidence}=await import("../src/features/research-workbench/HandoffEvidence.tsx");
+  const data=structuredClone(MOCK_RESEARCH_OVERVIEW_EMPTY_RESPONSE);
+  const html=training=>renderToStaticMarkup(React.createElement(Evidence,{data,training}));
+  assert.match(html(false),/尚無首次覆核結果/);
+  Object.assign(data.dataHealth,{totalEpisodes:10,firstReview:{passed:3,returned:1},officeCorrections:7});
+  assert.match(html(false),/25%/);
+  assert.match(html(false),/已覆核 4 宗/);
+  assert.match(html(true),/已有覆核結果.*<strong>4</);
+  assert.doesNotMatch(html(true),/設定|檢視|下載|未啟用/);
 });

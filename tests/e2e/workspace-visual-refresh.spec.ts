@@ -56,8 +56,26 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
     await page.screenshot({path:process.env.WORKSPACE_PREVIEW_DIR+'/research.png'});
     await page.setViewportSize({width:320,height:844});
   }
-  await page.getByTestId('research-view').selectOption('19');
+  await page.getByRole("button",{name:"近 7 天"}).click();
+  await page.getByTestId("research-tab-analysis").click();
+  await expect(page.getByRole("button",{name:"近 7 天"})).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByTestId("handoff-evidence")).toContainText("首次退回率");
+  await page.screenshot({path:"tmp/narrow-12.png",fullPage:true});
+  await page.setViewportSize({width:1366,height:900});
+  await page.getByTestId("research-tab-reports").click();
+  await expect(page.getByTestId("handoff-evidence")).toContainText("首次退回預測");
+  await expect(page.getByText(/取樣設定|檢查設定|專項採集未啟用|管理快照/)).toHaveCount(0);
+  await expect(page.getByText("讀取資料中…")).toHaveCount(0);
+  await expect(page.getByText(/研究中心暫停開放|未能載入研究樣本/)).toHaveCount(0);
+  await expect(page.locator("main select")).toHaveCount(0);
+  const last = await nav.getByRole('button').last().boundingBox();
+  expect(last!.x+last!.width).toBeGreaterThan((await nav.boundingBox())!.x+(await nav.boundingBox())!.width-12);
+  await page.screenshot({path:"tmp/training-12.png"});
+  await page.setViewportSize({width:320,height:844});
+  await page.goto("/research?tab=processMap&view=flow");
   await expect(page).toHaveURL(/tab=processMap/);
+  await page.getByTestId("research-parent").click();
+  await expect(page).toHaveURL(/view=daily/);
   await expect(nav.getByRole('button',{name:'行為觀察',exact:true})).toHaveAttribute('aria-current','page');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

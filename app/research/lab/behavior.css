@@ -1,4 +1,4 @@
-.rw-shell .rw-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:17px;background:#e6edf7}
+.rw-shell .rw-nav-wrap .rw-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:17px;background:#e6edf7}
 .rw-shell .rw-tab-btn{justify-content:center;gap:10px;min-height:46px;letter-spacing:.01em;font-size:16px}
 .rw-tab-btn span{font-size:12px;font-variant-numeric:tabular-nums;opacity:.78}
 .rw-shell .rw-tab-btn[aria-current]{background:white;color:#095cc1;box-shadow:0 2px 6px #244c7912}
@@ -7,7 +7,7 @@
 .be-tools,.be-tools label,.be-heading,.be-key,.be-foot,.be-note,.be-features>div,.be-key span{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .be-tools{margin:0 0 16px;font-size:14px;color:#526784}
 .be-tools select{color:#16436d;border:1px solid #d6e1ee;background:white;border-radius:11px;font:inherit;font-weight:600;padding:8px 14px;min-height:44px;cursor:pointer}
-.be-tools button{margin-left:auto}
+.be-tools button+button{margin-left:auto}
 .rw-main .lab section>header h2{font-size:23px;margin:4px 0}
 .rw-main .lab section>header{margin-bottom:16px}
 .be{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
@@ -79,3 +79,38 @@
 .be-pair{display:grid;gap:6px;padding-top:16px;margin-top:12px;border-top:1px solid #e2ebf6}
 .be-pair>div{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center}
 .be-pair>div .be-track{height:9px}
+
+.rw-shell .handoff-filter{background:transparent;padding:0;box-shadow:none;border:0}
+.handoff-filter .rw-filter-controls{width:100%;gap:12px}
+.handoff-filter .rw-switch{margin-right:auto}
+.rw-shell .handoff-filter input[type=date]{min-height:44px;background:#fff;border-color:#d6e1ee}
+.handoff-evidence{background:white;margin-bottom:18px;border:1px solid #dce6f2;border-radius:18px;padding:clamp(18px,2.6vw,30px);font-variant-numeric:tabular-nums}
+.handoff-label,.handoff-totals,.rw-shell .study-scope{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.handoff-label h2{font-size:21px;line-height:1.4;margin:0;color:#122f52}
+.handoff-evidence :is(span,p),.rw-shell .study-scope span{color:#506580;font-size:14px;line-height:1.55}
+.handoff-results{display:grid;grid-template-columns:1fr 2fr;gap:30px;align-items:center;margin:24px 0}
+.handoff-results strong{font-size:clamp(34px,4vw,48px);letter-spacing:-.02em;color:#125dbe;display:block}
+.handoff-bar{display:flex;height:14px;overflow:hidden;border-radius:8px;background:#edf3fa;margin:10px 0}
+.handoff-bar i:first-child{background:#25857e}
+.handoff-bar i+i{background:#c47533}
+.handoff-totals span:before{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px;background:#25857e;content:""}
+.handoff-totals span+span:before{background:#c47533}
+.handoff-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.handoff-targets>div{background:#f3f7fc;border-radius:12px;padding:18px}
+.handoff-targets strong{display:block;color:#17385f;font-size:26px;margin-top:8px}
+.handoff-targets small{font-size:14px;font-weight:400}
+.handoff-evidence .handoff-caption{margin-bottom:0}
+.rw-shell .study-scope{margin:18px 0 12px}
+@media(max-width:720px){
+ .rw-shell .rw-nav-wrap{padding:0 16px}
+ .rw-shell .handoff-filter .rw-filter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .handoff-filter .rw-switch{grid-column:1/-1;display:flex;width:100%}
+ .handoff-filter .rw-switch button{flex:1;white-space:nowrap}
+ .rw-shell .handoff-filter :is(label,input[type=date]){min-width:0;width:100%}
+ .rw-shell .handoff-filter input[type=date]{font-size:13px;padding:6px 4px}
+ .handoff-results,.handoff-targets{grid-template-columns:1fr;gap:10px}
+ .handoff-targets>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px}
+ .handoff-targets strong{font-size:20px;margin:0}
+ .handoff-results{margin:14px 0}
+ .handoff-label h2{font-size:18px}
+}

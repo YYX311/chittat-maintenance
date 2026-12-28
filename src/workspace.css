@@ -2439,3 +2439,31 @@
 @media (max-width:1080px) {
   .ux-office .office-queue { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Shared technician and office account */
+.ux .account-hub {width:min(100%,660px);margin:clamp(6px,3vw,34px) auto;display:grid;gap:18px}
+.ux .account-hub h1{font-size:23px;letter-spacing:0;margin:0}
+.ux .account-hub :is(.account-identity,.account-options){background:white;border:1px solid #dfe7f1;border-radius:18px;overflow:hidden}
+.ux .account-hub .account-identity{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;padding:22px}
+.ux .account-identity>span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;color:#164da4;background:#dfecff;font-size:24px;font-weight:650}
+.ux .account-identity .account-name{font-size:22px;margin:0;overflow-wrap:anywhere}
+.ux .account-identity p{font-size:15px;margin:5px 0 0;color:#536783;overflow-wrap:anywhere}
+.ux .account-identity strong{font-size:13px;font-weight:600;color:#31588b;background:#f0f5fc;padding:4px 9px;border-radius:8px}
+.ux .account-hub .account-options{padding:0 18px}
+.ux .account-options .install-help{margin:0;border-top:1px solid #e4ebf4;max-width:none}
+.ux .account-options>button,.ux .account-options .install-help summary{display:flex;align-items:center;justify-content:space-between;min-height:57px;cursor:pointer;border:none;border-radius:0;background:none;color:#18385e;padding:10px 2px;width:100%;font:inherit;font-weight:550;text-align:left;list-style:none}
+.ux .account-options summary::-webkit-details-marker{display:none}
+.ux .account-options summary:after{content:"";border:solid #53729a;border-width:0 1.5px 1.5px 0;width:8px;height:8px;transform:rotate(45deg);margin-right:4px}
+.ux .account-options details[open] summary:after{transform:rotate(225deg)}
+.ux .account-options details[open]{padding-bottom:16px}
+.ux .account-hub>.ux-btn{justify-self:center;margin:0;color:#235693;min-height:46px}
+@media(max-width:480px){
+ .ux .account-hub .account-identity{padding:18px 14px;gap:10px}
+ .ux .account-identity>span{width:44px;height:44px;font-size:20px}
+ .ux .account-identity .account-name{font-size:20px}
+ .ux .account-identity strong{font-size:12px;padding:4px 6px}
+}
+@media(max-width:370px){
+ .ux .account-hub .account-identity{grid-template-columns:auto minmax(0,1fr)}
+ .ux .account-identity strong{grid-column:2;justify-self:start}
+}

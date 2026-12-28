@@ -37,3 +37,11 @@ dialog.ct-sheet {
   .ux .install-steps figure {height:65px}
   .ux .install-platform button {padding:5px 8px;font-size:13px}
 }
+.ct-sheet .ct-effort{padding:0;margin:0 0 20px;min-width:0;border:0;color:#173457}
+.ct-effort legend{padding:0;font-size:16px;font-weight:650}
+.ct-effort div{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:#4b637d}
+.ct-effort div:first-of-type{margin:10px 0 4px}
+.ct-sheet .ct-effort button{padding:0;flex:1;min-width:0;font-size:17px;background:#f1f6fe;border:1px solid #d7e5f5}
+.ct-sheet .ct-effort button[aria-pressed="true"]{color:white;background:#095fbe;border-color:#095fbe}
+.ct-effort small{display:block;font-size:13px;margin-top:10px;color:#4b637d}
+@media(max-width:360px){dialog.ct-sheet{padding:18px 14px}}

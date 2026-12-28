@@ -4,6 +4,12 @@
 
 ## 中文
 
+### v1.3.0 交接負擔與每日自評
+
+- 師傅登出時可回答「今天填寫維修單有多費力？」。1 分很輕鬆，5 分很費力，可直接略過。每人每個香港日最多一份。
+- 在「因素分析」比較退回和代改。切換三套 MCDA 權重，查看哪些欄位值得優先改善，再按日對照自評。可下載[兩份可重算的 CSV](docs/behavior-prototype.md#中文)。
+- 自評按日彙總，完整一天至少 3 份才顯示均值。當天評分不會成為工單標籤或個人考核。
+
 ### v1.2.0 交接研究工作台
 
 - **行為觀察**、**因素分析**、**AI 訓練資料**共用香港日期，預設近 30 天，排除已標記的測試工單。舊版詳情連結提供回到主頁的按鈕。
@@ -78,6 +84,12 @@ npm run staff:provision -- --phone +85290000000 --reset-admin-password yes
 ```
 
 ## English
+
+### v1.3.0 Handoff burden and daily effort
+
+- At sign-out a technician may answer one question about the effort of filling in service forms today. The scale runs from 1 (very easy) to 5 (very demanding). Skipping is allowed. One response per worker per Hong Kong day.
+- In Factors, compare returns and office edits using three MCDA weight profiles, then compare the daily scores with reported effort. [Two CSV exports](docs/behavior-prototype.md#english) support independent calculation.
+- Daily means require a completed day with at least three responses. Ratings stay out of individual appraisals and order labels.
 
 ### v1.2.0 Handoff research workspace
 

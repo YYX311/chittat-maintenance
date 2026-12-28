@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 import { digest, observe, schema, summarize } from "../lib/v1/lab-data.ts";
 import { trainingSummary, candidateData } from "../lib/v1/lab-training.ts";
-import { behaviorFactors } from "../lib/v1/behavior-factors.ts";
-import { trainingBundle } from "../lib/v1/lab-export.ts";
+import { behaviorFactors, behaviorSensitivity } from "../lib/v1/behavior-factors.ts";
+import { bundle, trainingBundle } from "../lib/v1/lab-export.ts";
 
 const hash = "c".repeat(64);
 const source = {
@@ -60,6 +60,41 @@ test("candidate package contains only allowed pre-submit inputs and an auditable
   for (const line of (await read("checksums.sha256")).trim().split("\n")) {
     const [checksum, file] = line.split("  ");
     assert.equal(checksum, await digest(await read(file)));
+  }
+});
+
+test("only the research archive adds the aggregate handoff sensitivity, linked to the frozen snapshot", async () => {
+  const s=sample(Array.from({length:10},()=>source));
+  s.rows.forEach((row,i)=>Object.assign(row,{
+    workerCluster:1+i%2,eligible:true,promptShown:i>=5,flagCount:1,
+    effort:i>=5?1:5,fatigue:i>=5?1:4,validationBlocks:1,refillCount:i>=5?1:0,
+  }));
+  s.summary=summarize(s.rows);
+  const file="mcda/handoff-sensitivity.json";
+  const archive=async()=>{
+    const payload=JSON.stringify(s), sha=await digest(payload);
+    const zip=await JSZip.loadAsync(await bundle(s,payload,sha,"snapshot"));
+    return {sha,read:name=>zip.file("Research_Export/"+name)};
+  };
+  const was=process.env.LAB_MCDA_ENABLED;
+  try{
+    process.env.LAB_MCDA_ENABLED="true";
+    const {read,sha}=await archive();
+    const text=await read(file).async("string");
+    const data=JSON.parse(text);
+    assert.equal(data.hash,sha);
+    assert.equal(data.stability,"reversal");
+    assert.deepEqual(data.profiles,behaviorSensitivity(s).profiles);
+    assert.doesNotMatch(text,/private-|workerCluster|caseKey|reviewerCluster/);
+    assert.ok((await read("checksums.sha256").async("string")).includes(await digest(text)+"  "+file));
+    process.env.LAB_MCDA_ENABLED="false";
+    assert.equal((await archive()).read(file),null);
+    process.env.LAB_MCDA_ENABLED="true";
+    s.protocol.config.notice="automatic-v1";
+    assert.equal((await archive()).read(file),null);
+  }finally{
+    if(was===undefined)delete process.env.LAB_MCDA_ENABLED;
+    else process.env.LAB_MCDA_ENABLED=was;
   }
 });
 

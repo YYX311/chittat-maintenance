@@ -37,6 +37,8 @@ const OVERVIEW_KEYS = [
 
 const DATA_HEALTH_KEYS = [
   "firstReview",
+  "dailyEffort",
+  "fieldEvidence",
   "officeCorrections",
   "stepTime",
   "telemetryCoverageRate",
@@ -827,6 +829,14 @@ test("Loop 8 end-to-end: §8.1 overview, §8.2 process-map, §8.3 laboratory, §
     assert.deepEqual(overview.dataHealth.stepTime,[{role:"worker",activeMs:45000,idleMs:120000,hiddenMs:540000,segments:1,legacy:0}]);
     assert.equal(overview.dataHealth.totalEpisodes, 2);
     assert.deepEqual(overview.dataHealth.firstReview, {passed:1,returned:1});
+    assert.deepEqual(overview.dataHealth.dailyEffort, { responses: 0, mean: null, days: [] });
+    assert.deepEqual(overview.dataHealth.fieldEvidence, {
+      reviewed: 2, returned: 1, codedReturns: 1, correctedOrders: 1,
+      fields: [
+        { key: "model", returned: 0, corrected: 1 },
+        { key: "photos", returned: 1, corrected: 0 },
+      ],
+    });
     assert.equal(overview.dataHealth.officeCorrections,1); // Office corrected Case A's model field.
     assert.equal(overview.dataHealth.activeWorkerCount, 1);
     assert.equal(overview.dataHealth.missingTimingCount, 1);
@@ -1093,6 +1103,167 @@ test("Loop 8 end-to-end: §8.1 overview, §8.2 process-map, §8.3 laboratory, §
   } finally {
     await pglite.close();
   }
+});
+
+test("field evidence counts distinct first reviews per approved field at the HK cutoff", async () => {
+  const { client, researchAdminStaff, adminOpts, pglite } = await setupDb();
+  try {
+    await pglite.exec(`
+      INSERT INTO cases(id, owner_user_id, source, status, data, created_at)
+      SELECT id, 'u-worker', 'worker', 'submitted',
+             CASE WHEN id='test' THEN '{"isTest":true}' ELSE '{}' END::jsonb,
+             CASE WHEN id='old' THEN '2026-11-21 23:00+08' ELSE '2026-11-22 10:00+08' END::timestamptz
+      FROM unnest(ARRAY['back', 'legacy', 'pass', 'old', 'test', 'late', 'withdraw']) id;
+      INSERT INTO case_versions(id, case_id, kind, revision, snapshot, created_by, created_at)
+        SELECT id, id, 'service', 0, '{}', 'u-worker', created_at FROM cases;
+      INSERT INTO audit_events(case_id, actor_user_id, action, created_at)
+        SELECT id, 'u-worker', 'submit', created_at FROM cases;
+      INSERT INTO audit_events(case_id, actor_user_id, action, created_at) VALUES
+        ('back','u-office','return','2026-11-22 11:00+08'),
+        ('legacy','u-office','return','2026-11-22 11:00+08'),
+        ('pass','u-office','confirm','2026-11-22 11:00+08'),
+        ('withdraw','u-worker','withdraw','2026-11-22 11:00+08'),
+        ('late','u-office','return','2026-11-23 00:00+08'),
+        ('back','u-worker','submit','2026-11-22 12:00+08'),
+        ('back','u-office','return','2026-11-22 13:00+08');
+      INSERT INTO case_versions(id, case_id, kind, revision, snapshot, created_by, created_at)
+        VALUES ('repeat', 'back', 'service', 1, '{}', 'u-worker', '2026-11-22 12:00+08');
+      INSERT INTO case_feedback_items(id, case_id, submission_round, field_key, reason_code,
+                                     instruction, created_by, created_at)
+        SELECT n, c, r, k, 'other', 'private note', 'u-office', t::timestamptz
+        FROM (VALUES
+          ('1','back',1,'phone','2026-11-22 11:00+08'),
+          ('2','back',1,'phone','2026-11-22 11:00+08'),
+          ('3','back',1,'photos','2026-11-22 11:00+08'),
+          ('4','back',2,'address','2026-11-22 13:00+08'),
+          ('5','legacy',1,'private field','2026-11-22 11:00+08'),
+          ('6','test',1,'phone','2026-11-22 11:00+08'),
+          ('7','old',1,'phone','2026-11-22 11:00+08'),
+          ('8','withdraw',1,'phone','2026-11-22 11:00+08'),
+          ('9','late',1,'phone','2026-11-23 00:00+08')
+        ) feedback(n,c,r,k,t);
+      INSERT INTO case_correction_triples(id, case_id, service_revision, confirmation_revision,
+          field_key, item_id, worker_original_value, office_final_value, reason_code, case_context,
+          worker_user_id, office_user_id, corrected_at)
+        SELECT n, c, s, rev, k, n, '"private original"', '"private final"', 'other', '{}',
+               'u-worker','u-office', t::timestamptz
+        FROM (VALUES
+          ('1','pass',0,0,'model','2026-11-22 11:00+08'),
+          ('2','pass',0,0,'model','2026-11-22 11:00+08'),
+          ('3','pass',0,0,'phone','2026-11-22 11:00+08'),
+          ('4','pass',0,0,'price','2026-11-22 11:00+08'),
+          ('5','pass',0,1,'brand','2026-11-22 12:00+08'),
+          ('6','pass',1,0,'tower','2026-11-22 12:00+08'),
+          ('7','back',1,0,'notes','2026-11-22 13:00+08'),
+          ('8','pass',0,0,'date','2026-11-23 00:00+08')
+        ) fixes(n,c,s,rev,k,t);
+    `);
+    const get = async (date) => (await getResearchOverviewV1(client, researchAdminStaff,
+      { from: date, to: date, excludeTest: true }, adminOpts)).dataHealth;
+    const health = await get("2026-11-22");
+    assert.deepEqual(health.firstReview, { passed: 1, returned: 2 });
+    assert.deepEqual(health.fieldEvidence, {
+      reviewed: 3, returned: 2, codedReturns: 1, correctedOrders: 1,
+      fields: [
+        { key: "model", returned: 0, corrected: 1 },
+        { key: "phone", returned: 1, corrected: 1 },
+        { key: "photos", returned: 1, corrected: 0 },
+      ],
+    });
+    assert.equal(health.officeCorrections, 7, "existing edit count remains uncollapsed");
+    assert.deepEqual((await get("2026-11-23")).fieldEvidence, {
+      reviewed: 0, returned: 0, codedReturns: 0, correctedOrders: 0, fields: [],
+    });
+
+    // Daily counts, operation timing and office replies must apply the same
+    // explicit test markers as first-review sampling, including in addresses.
+    await pglite.exec(`
+      INSERT INTO cases(id,owner_user_id,source,status,data,created_at)
+      SELECT 'gray-' || n,'u-worker','worker','submitted',jsonb_build_object(field, marker),
+             '2026-11-24 10:00+08'
+      FROM (VALUES (1,'address','灰度實測 A'), (2,'customer','B 灰度测试'),
+                   (3,'notes','灰度測試'), (4,'address','灰度实测'), (5,'address','[test]'))
+        markers(n,field,marker);
+      INSERT INTO case_versions(id,case_id,kind,revision,snapshot,created_by,created_at)
+        SELECT id,id,'service',0,'{}','u-worker',created_at FROM cases WHERE id LIKE 'gray-%';
+      INSERT INTO audit_events(case_id,actor_user_id,action,created_at)
+        SELECT id,'u-worker','submit',created_at FROM cases WHERE id LIKE 'gray-%';
+      INSERT INTO audit_events(case_id,actor_user_id,action,created_at)
+        SELECT id,'u-office','return',created_at + interval '1 minute' FROM cases WHERE id LIKE 'gray-%';
+      INSERT INTO audit_events(case_id,actor_user_id,action,created_at)
+        SELECT id,'u-worker','submit',created_at + interval '2 minutes' FROM cases WHERE id LIKE 'gray-%';
+      INSERT INTO case_feedback_items(id,case_id,submission_round,field_key,reason_code,
+                                     instruction,created_by,created_at)
+        SELECT id,id,1,'phone','other','private','u-office',created_at + interval '1 minute'
+        FROM cases WHERE id LIKE 'gray-%';
+      INSERT INTO domain_events_outbox(id,case_id,actor_role,actor_user_id,event_type,occurred_at,attributes)
+        SELECT id,id,'worker','u-worker','telemetry.form.stepLeave',created_at,
+               '{"activeDurationMs":1000,"idleDurationMs":0,"hiddenDurationMs":0}'::jsonb
+        FROM cases WHERE id LIKE 'gray-%';
+    `);
+    for (const excludeTest of [true, false]) {
+      const { dataHealth, officeIntake } = await getResearchOverviewV1(client, researchAdminStaff,
+        { from: "2026-11-24", to: "2026-11-24", excludeTest }, adminOpts);
+      const expected = excludeTest ? 0 : 5;
+      assert.equal(dataHealth.fieldEvidence.codedReturns, expected);
+      assert.equal(dataHealth.firstReview.returned, expected);
+      assert.equal(dataHealth.stepTime[0]?.segments ?? 0, expected);
+      assert.equal(officeIntake.resubmissions, expected);
+    }
+  } finally { await pglite.close(); }
+});
+
+test("daily effort only compares full Hong Kong days and excludes sparse groups from both means", async () => {
+  const { client, researchAdminStaff, adminOpts, pglite } = await setupDb();
+  try {
+    const periodId = "f3269ea2-1140-41cf-a481-d54812e95d8d";
+    await pglite.exec(`
+      INSERT INTO research_periods(id,title,started_at,created_by) VALUES
+        ('${periodId}', 'partial', '2025-03-01 10:00+08', 'u-admin'),
+        ('f3269ea2-1140-41cf-a481-d54812e95d8e','next','2025-03-03 12:00+08','u-admin');
+      INSERT INTO cases(id,owner_user_id,source,status,data,created_at)
+        SELECT id,'u-worker','worker','submitted','{}','2025-03-01 00:01+08'
+        FROM unnest(ARRAY['first','second','pending']) id;
+      INSERT INTO case_versions(id,case_id,kind,revision,snapshot,created_by,created_at)
+        SELECT id,id,'service',0,'{}','u-worker',created_at FROM cases;
+      INSERT INTO audit_events(case_id,actor_user_id,action,created_at)
+        SELECT id,'u-worker','submit',created_at FROM cases;
+      INSERT INTO audit_events(case_id,actor_user_id,action,created_at) VALUES
+        ('first','u-office','return','2025-03-03 05:00+08'),
+        ('second','u-office','confirm','2025-03-03 06:00+08');
+      INSERT INTO case_correction_triples(id,case_id,service_revision,confirmation_revision,
+          field_key,worker_original_value,office_final_value,reason_code,case_context,
+          worker_user_id,office_user_id,corrected_at)
+        SELECT field,'second',0,0,field,'{}','{}','other','{}','u-worker','u-office','2025-03-03 06:00+08'
+        FROM unnest(ARRAY['model','brand']) field;
+      INSERT INTO domain_events_outbox(id,actor_role,event_type,occurred_at,attributes)
+        SELECT 'rating-' || id,'worker','worker.dailyEffort',at_hk::timestamptz,
+               jsonb_build_object('effort',value)
+        FROM (VALUES
+          (1,'2025-03-01 00:00+08',1), (2,'2025-03-01 00:00+08',2), (3,'2025-03-01 00:00+08',4),
+          (4,'2025-03-02 00:00+08',1), (5,'2025-03-02 00:00+08',1),
+          (6,'2025-03-03 00:00+08',5), (7,'2025-03-03 00:00+08',4),
+          (8,'2025-03-03 00:00+08',4), (9,'2025-03-03 00:00+08',5),
+          (10,'2025-03-04 00:00+08',5)
+        ) ratings(id,at_hk,value);
+    `);
+    const get = async (extra = {}, now = "2025-03-05T12:00:00+08:00") => (await getResearchOverviewV1(client, researchAdminStaff,
+      { from: "2025-03-01", to: "2025-03-03", excludeTest: true, ...extra },
+      { ...adminOpts, now: new Date(now) })).dataHealth.dailyEffort;
+    // Both decisions were recorded on 3 March, but the handoffs belong to 1 March.
+    assert.deepEqual(await get(), {
+      responses: 9, mean: 3.57, // (7 + 18) / (3 + 4), without the sparse day
+      days: [
+        { day: "2025-03-01", n: 3, mean: 2.33, reviewed: 2, returned: 1, correctedOrders: 1 },
+        { day: "2025-03-03", n: 4, mean: 4.5, reviewed: 0, returned: 0, correctedOrders: 0 },
+      ],
+    });
+    assert.deepEqual(await get({ periodId }), { responses: 2, mean: null, days: [] });
+    assert.deepEqual(await get({ periodId, to: "2025-03-01" }), { responses: 0, mean: null, days: [] });
+    assert.deepEqual(await get({ from: "2025-03-03" }, "2025-03-03T23:59:59+08:00"),
+      { responses: 4, mean: null, days: [] });
+    assert.equal((await get({ from: "2025-03-03" }, "2025-03-04T00:00:00+08:00")).mean, 4.5);
+  } finally { await pglite.close(); }
 });
 
 test("sampling keeps first completed worker reviews, logs exclusions and locks the cut-off", async () => {

@@ -106,7 +106,7 @@ export default function BehaviorDaily({ data, onAnalyze, onDetails }: DailyProps
 
       <div className={styles.next}>
         <div>
-          <h3>哪些工單需要再處理？</h3>
+          <h3>哪些欄位最值得先改善？</h3>
 
         </div>
         <button type="button" onClick={onAnalyze}>查看因素分析</button>

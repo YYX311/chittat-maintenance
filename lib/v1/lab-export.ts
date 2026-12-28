@@ -5,7 +5,7 @@ export { matrix };
 import JSZip from "jszip";
 import ExcelJS from "exceljs";
 import { digest, schema, type Sample } from "./lab-data";
-import { behaviorFactors } from "./behavior-factors";
+import { behaviorFactors, behaviorSensitivity, tieThreshold } from "./behavior-factors";
 import { noticeVersion } from "./lab-membership";
 import { candidateData, featureDictionary } from "./lab-training";
 import { reject } from "./lab-service";
@@ -152,6 +152,19 @@ export async function bundle(
   for (const [name, text] of Object.entries(sources))
     await put("analysis/" + name, text);
   if (process.env.LAB_MCDA_ENABLED !== "false") {
+    // Separate fixed-scale burden sensitivity from the legacy decision matrix.
+    // Either analysis may have complete measurements when the other does not.
+    if (protocol.config?.notice === noticeVersion && ["pilot", "formal"].includes(protocol.stage)) {
+      await put("mcda/handoff-sensitivity.json", JSON.stringify({
+        hash,
+        method: "handoff-sensitivity-v1",
+        delta: "shown_minus_not_shown",
+        tieIfAbsoluteDeltaBelow: tieThreshold,
+        overlapKeys: ["taskSeqToday", "itemCount", "flagCount", "late"],
+        interpretation: "Full-group descriptive scores. Overlap checks for shared conditions only. No adjustment or causal inference.",
+        ...behaviorSensitivity(sample),
+      }, null, 2));
+    }
     let data;
     try {
       data = matrix(sample, options);

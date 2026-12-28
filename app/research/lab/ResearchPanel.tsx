@@ -320,7 +320,11 @@ export default function ResearchPanel({tab, navigate, selection, remember, en}: 
           ) : (
             cat && (
               <>
-                {tab===7 ? <Factors {...behaviorProps}/> : tab===17 ?
+                {tab===7 ? <Factors {...behaviorProps} exporting={busy}
+                  exportStudy={id && sample?.protocol.config.notice==="voluntary-v1" ? ()=>{
+                    if(window.confirm(t("匯出包含化名工單、操作和自評的完整研究包？請確認用途及保存安排。","Export the full study including pseudonymous orders, actions and ratings? Confirm permission and retention.")))
+                      void act("snapshots/export?id="+encodeURIComponent(id),undefined,"research-"+id.slice(0,8)+".zip");
+                  }:undefined}/> : tab===17 ?
                   <Training {...behaviorProps} busy={busy} download={()=>{
                     if(id && window.confirm(t("確認已獲准匯出此資料作研究，並會限制存取。","Confirm permission to export these research data and restrict access.")))
                       void act("training/export?id="+encodeURIComponent(id),{},"first-review-"+id.slice(0,8)+".zip");

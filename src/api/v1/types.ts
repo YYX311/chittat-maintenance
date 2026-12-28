@@ -1011,6 +1011,18 @@ export interface KpiMetricCardV1 {
 
 export interface ResearchDataHealthV1 {
   firstReview?: { passed:number; returned:number };
+  dailyEffort?: {
+    responses: number;
+    mean: number | null;
+    days: Array<{ day: string; n: number; mean: number; reviewed: number; returned: number; correctedOrders: number }>;
+  };
+  fieldEvidence?: {
+    reviewed: number;
+    returned: number;
+    codedReturns: number;
+    correctedOrders: number;
+    fields: Array<{ key: string; returned: number; corrected: number }>;
+  };
   officeCorrections?: number;
   stepTime?: Array<{role:string; activeMs:number; idleMs:number; hiddenMs:number; segments:number; legacy:number}>;
   telemetryCoverageRate: number | null;

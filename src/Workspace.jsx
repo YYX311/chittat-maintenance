@@ -107,6 +107,7 @@ import { offlineDb } from "./features/offline-sync/offlineDb";
 import { CaseReviewHeader } from "./features/in-place-correction/CaseReviewHeader";
 import { OfflineDraftRecoveryBar } from "./features/offline-sync/OfflineDraftRecoveryBar";
 import { useNotificationRefresh } from "./features/notifications/useNotificationRefresh";
+import { useDailyEffort, finishDailyEffort } from "./daily-effort";
 import { WorkspaceGuide, SignOutSheet, needsGuide } from "./WorkspaceGuide";
 import { AppInstallControl, useAppInstall } from "./AppInstall";
 import { registerServiceWorker } from "./features/offline-sync/registerSw";
@@ -452,6 +453,7 @@ export default function Workspace() {
     i.description || t(ITEMS[i.preset]?.[1] || "", ITEMS[i.preset]?.[2] || "");
   const role = account?.role || "worker";
   const worker = role === "worker";
+  const effortInvite = useDailyEffort(worker ? account?.id : null);
   const directoryQuery = useQuery({
     queryKey: ["office-intake-directory", account?.id, role], queryFn: officeAssignmentDirectory,
     enabled: Boolean(account && !worker), refetchInterval: 20000,
@@ -1235,7 +1237,10 @@ export default function Workspace() {
     const completed=["submit","return","confirm"].includes(action);
     if(completed){fieldStudy.finishTime();stepTelemetryRef.current?.();}
     const changed = await caseAction(current, action, payload);
-    if(completed){fieldStudy.ask(item.id, action, changed.serverVersion);void fieldStudy.flush();}
+    if (completed) {
+      if (!worker) fieldStudy.ask(item.id, action, changed.serverVersion);
+      void fieldStudy.flush();
+    }
     clearDraftCache(account,item.id);
     acceptRecord(changed);
     return changed;
@@ -1505,7 +1510,7 @@ export default function Workspace() {
   const logout = () => {
     if (!busy) { setMenu(false); setModal("signout"); }
   };
-  const confirmLogout = async () => {
+  const confirmLogout = async (rating) => {
     if (busy) return;
     setBusy(true);
     stepTelemetryRef.current?.();
@@ -1517,6 +1522,7 @@ export default function Workspace() {
     }
     pendingSaves.current.clear();
     saveEpochs.current.clear();
+    const ratingSaved = await finishDailyEffort(rating?.invitation,rating?.effort);
     let remoteFailed=false;
     try { await signOut(); } catch { remoteFailed=true; }
     setBusy(false);
@@ -1527,7 +1533,7 @@ export default function Workspace() {
     setEmail("");
     setPassword("");
     go("login", "", true);
-    setNotice(remoteFailed ? t("本機已登出，未能確認伺服器已結束連線。","Signed out locally. Server sign-out could not be verified.") : t("已登出。","Signed out."),remoteFailed);
+    setNotice(remoteFailed ? t("本機已登出，未能確認伺服器已結束連線。","Signed out locally. Server sign-out could not be verified.") : ratingSaved===false ? t("已登出。評分未能送達。","Signed out. Rating could not be sent.") : t("已登出。","Signed out."),remoteFailed);
   };
   useEffect(() => {
     document.documentElement.lang = route.lang;
@@ -2899,10 +2905,7 @@ export default function Workspace() {
         idempotencyKey: generateClientIdV4(),
       });
       fieldStudy.submitted(res.submissionRound);
-      if (res.submissionRound === 1 && res.surveyPrompt?.shouldPrompt) {
-        fieldStudy.ask(record.id, "submit", res.surveyPrompt.caseVersion);
-        void fieldStudy.flush();
-      }
+      if (res.submissionRound === 1) void fieldStudy.flush();
       clearDraftCache(account, record.id);
       const resolutionReplyMap = new Map(
         resolutions.map((entry) => [entry.feedbackId, entry.workerReply]),
@@ -4020,7 +4023,7 @@ export default function Workspace() {
       {worker && !isWorkerDetail && nav}
 
       {modal==="guide" && <WorkspaceGuide account={account} t={t} onClose={()=>setModal("")}/>}
-      {["signout","signout-unsynced"].includes(modal) && <SignOutSheet t={t} name={account.name} busy={busy}
+      {["signout","signout-unsynced"].includes(modal) && <SignOutSheet invitation={effortInvite} t={t} name={account.name} busy={busy}
         warning={modal==="signout-unsynced" ? t("仍有修改未同步。請先檢查本機草稿，或確認繼續登出。","Unsynced changes remain. Check local drafts or confirm to sign out anyway.") : officeDirty ? t("登出會放棄尚未儲存的項目或發票修改。","Signing out discards unsaved project or invoice changes.") :
           editorTouched ? t("目前的記錄尚未提交。登出後請在原裝置同一帳戶檢查草稿。","This record has not been submitted. Check drafts on this device with the same account.") : ""}
         onClose={()=>setModal("")} onConfirm={confirmLogout}/>}

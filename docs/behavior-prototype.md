@@ -1,10 +1,20 @@
-# 交接行為研究原型 v1.1 / Handoff behavior research prototype v1.1
+# 交接行為研究原型 v1.3 / Handoff behavior research prototype v1.3
 
 [中文](#中文) · [English](#english)
 
 ## 中文
 
-### 一個可以實測的問題
+### v1.3 按日觀察交接負擔
+
+**交接時要改得多的日子，師傅是否也覺得填單更費力？** 師傅登出時只問「今天填寫維修單有多費力？」。1 分很輕鬆，5 分很費力。單題量度當日填單的主觀費力，未驗證其量表效度，也不能單獨量度疲勞。取消登出不送出。略過不補零，同一裝置當日不再詢問。伺服器按帳戶和香港日去重，評分事件不寫入員工或工單編號。每日代碼只用於去重，不能承諾完全匿名。
+
+1. **優先改哪個欄位？** 按首次提交的香港日期選單。N 為已有首次覆核結果的原單數。同一欄位每單只計一次，R 是要求師傅補正該欄的單數，C 是維修部直接改該欄的通過單數。優先分為 (aR + bC) / N。均衡用 50/50，重視退回用 75/25，重視代改用 25/75。分數越高，越值得檢查。多欄可同屬一單，分數不可相加。未標欄的退回計入全日退回，無法分配給某一欄。
+2. **排序穩定嗎？** 在同一批原單改變權重，檢查首位欄位是否改變。權重是預設偏好，未經資料估計。參考[多準則分析手冊 §6.2.14](https://assets.publishing.service.gov.uk/media/5a790545e5274a2acd18b975/1132618.pdf)。欄位 CSV 保留分母、覆蓋、分項、權重及並列名次。
+3. **和感受一起變化嗎？** 按日以全日退回單數及代改通過單數各自去重，代入同一公式。一日有至少 3 份自評，翌日才公開均值。至少 5 個日期同時有均值及已覆核原單才計算 Spearman 等級相關。日期等權，同值取平均名次，常數序列不估計。按日 CSV 提供各組權重、日計數、均值及相關係數。
+
+門檻只控制顯示。自願填答、跨日覆核、工單難度和當值人員組成均可能影響結果。比較時保存匯出日期，待覆核後重算。評分者和提交者未逐人配對，結果只描述群體日變化，不能判定個人狀態或因果。每日評分與以下歷史專項的工單自評分開，不換算、不補值，也不作預測輸入。
+
+### v1.1 歷史專項 · 一個可以實測的問題
 
 **首次填單時被表單攔下的師傅，會否報告更高的費力程度？** 以同一位師傅在不同工單上的差異為主。次要問題是這些訊號在既有工單難度資料之外，能否幫助辨識首次退回。這是研究計畫與可操作原型，尚無現場效果結論。
 
@@ -48,7 +58,17 @@
 
 ## English
 
-### Research question and contribution
+### v1.3 Daily handoff burden
+
+**On days with more handoff rework, do technicians also report greater effort filling in forms?** Technicians may answer one item at sign-out, from 1 (very easy) to 5 (very demanding). It measures perceived effort for today's forms. Its validity has yet to be tested and it cannot also measure fatigue independently. Cancel sends nothing. Skipping leaves the score missing and hides the item on this device for the day. The server deduplicates by account and Hong Kong date. The event omits staff and order IDs. A daily lookup key is used for deduplication, so absolute anonymity is not guaranteed.
+
+1. **Which field merits review?** Group original orders by first submission date in Hong Kong. N counts first reviews with known outcomes. R counts orders returned for the field and C counts approved orders edited by the office in that field. Count a given field once per order. Priority equals (aR + bC) / N, using balanced 50/50, return-focused 75/25 and edit-focused 25/75 weights. Higher values warrant closer inspection. Orders may contribute to several fields. Uncoded returns count toward daily returns only.
+2. **Is the leader stable?** Vary the weights on identical observations. The profiles express design preferences. See the [multi-criteria analysis manual §6.2.14](https://assets.publishing.service.gov.uk/media/5a790545e5274a2acd18b975/1132618.pdf). The field CSV includes coverage, counts, weights, components and tied ranks.
+3. **Do the measures move together?** For each day, count returned and office-edited approved orders once per order and apply the same formula. Means require three responses and a completed day. With at least five days containing both a mean and reviewed orders, calculate descriptive Spearman correlations across equally weighted dates. Average tied ranks and suppress estimates for constant series. The daily CSV includes profile weights, counts, means and correlations.
+
+Thresholds govern display only. Voluntary responses, review delays, task mix and staffing can affect results. Save the export date and recalculate after pending reviews. Respondents and submitters are not individually matched. Comparisons describe group days and cannot establish individual states or causation. Daily ratings stay separate from the historical per-order protocol below and are never imputed, rescaled or used for prediction.
+
+### v1.1 Historical protocol · Research question and contribution
 
 **Does a technician report greater effort on orders where validation interrupted first submission?** Focus on variation within the same technician. A secondary question asks whether interaction signals add predictive information about first-review returns beyond order complexity. This is an instrumented prototype and a study plan. No field effect is claimed.
 

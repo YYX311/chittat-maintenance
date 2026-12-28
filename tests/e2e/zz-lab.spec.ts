@@ -307,6 +307,7 @@ test("Lab | worker → initial review → snapshot → export", async ({
   for(const headers of [office, worker]){
     expect((await request.post(root+"training/export?id="+snap,{headers,data:{}})).status()).toBe(403);
   }
+  expect(zip.file("Research_Export/mcda/handoff-sensitivity.json")).toBeTruthy();
   const raw = await zip.file("Research_Export/snapshot.json")!.async("string");
   expect(raw).not.toContain("Sensitive Street");
   expect(raw).not.toContain("91234567");
@@ -439,6 +440,10 @@ test("Lab | worker → initial review → snapshot → export", async ({
   await expect(page.locator(".be-group .be-track i")).toHaveCount(8);
   await expect(page.locator(".be-group strong").first()).toContainText("38.8");
   await expect(page.locator(".be-hist b").first()).toHaveText("24");
+  await expect(page.locator(".be-sensitivity button")).toHaveCount(3);
+  await page.locator(".be-sensitivity button").nth(1).click();
+  await expect(page.locator(".be-key")).toContainText("曾受阻 35%");
+  await expect(page.getByText(/兩組工單條件沒有重疊/)).toBeVisible();
   await page.addStyleTag({content:".rw-main::before{content:'介面測試 · 48 宗合成工單 · 僅說明量測方法，非現場結果';display:block;padding:10px 16px;background:#fff2ce;color:#754700;border-radius:12px;margin-bottom:14px;font-weight:600}"});
   await page.screenshot({path:"tmp/behavior-measurement.png",fullPage:true});
   await page.setViewportSize({width:390,height:844});

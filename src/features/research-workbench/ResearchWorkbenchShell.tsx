@@ -27,6 +27,7 @@ import {
 import { ResearchProcessMapPanel } from "./ResearchProcessMapPanel";
 import { ResearchLaboratoryPanel } from "./ResearchLaboratoryPanel";
 import "./research-workbench.css";
+import "./handoff-mcda.css";
 import "../../../app/research/lab/behavior.css";
 
 import dynamic from "next/dynamic";

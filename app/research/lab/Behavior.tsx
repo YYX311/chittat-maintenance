@@ -1,11 +1,11 @@
 "use client";
 import { useState, useMemo } from "react";
 import type { Sample } from "../../../lib/v1/lab-data";
-import { behaviorFactors,effortContrast,signalFields,signalSummary,type Profile } from "../../../lib/v1/behavior-factors";
+import { behaviorSensitivity,effortContrast,signalFields,signalSummary } from "../../../lib/v1/behavior-factors";
 import { trainingSummary } from "../../../lib/v1/lab-training";
 import "./behavior.css";
 
-type Props={sample:Sample|null; id:string; en:boolean; navigate:(i:number)=>void; mcdaEnabled?:boolean};
+type Props={sample:Sample|null; id:string; en:boolean; navigate:(i:number)=>void; mcdaEnabled?:boolean; exportStudy?:()=>void; exporting?:boolean};
 const fmt=(n:number|null)=>n==null?"—":Number(n.toFixed(1)).toString();
 const pct=(n:number,d:number)=>d?fmt(n*100/d)+"%":"—";
 type T=(zh:string,en:string)=>string;
@@ -22,21 +22,32 @@ function signalLabels(t:T){
 }
 
 export function Factors(props:Props){
-  const {en,id,sample,navigate}=props;
+  const {en,sample}=props;
   const t:T=(a,b)=>en?b:a;
   const [index,pick]=useState(0);
-  const profile:Profile="balanced";
+  const [focus,chooseFocus]=useState(0);
   const labels=signalLabels(t);
   const signals=useMemo(()=>signalFields.map(k=>signalSummary(sample?.rows??[],k)),[sample]);
   const a=signals[index];
   const outcomes=useMemo(()=>[0,1].map(value=>signalSummary(
     (sample?.rows??[]).filter(r=>r.returned===value),signalFields[index])),[sample,index]);
-  const result=useMemo(()=>behaviorFactors(sample??{rows:[]},profile),[sample,profile]);
+  const comparison=useMemo(()=>behaviorSensitivity(sample??{rows:[]}),[sample]);
+  const result=comparison.profiles[focus];
+  const names=[t("均衡","Balanced"),t("重視操作","Interaction"),t("重視感受","Experience")];
+  const reading={
+    insufficient:t("每組至少需要 5 宗完整記錄及兩位師傅。","Each group requires five complete records and two workers."),
+    "no-overlap":t("兩組工單條件沒有重疊，分數只供描述。","No common support. Scores are descriptive only."),
+    tie:t("三種權重下兩組分數均接近。","Both groups score similarly across profiles."),
+    mixed:t("部分權重下分差接近零。","Some profiles give near-zero differences."),
+    reversal:t("改變權重後，兩組的高低次序會反轉。","Changing weights reverses the ordering."),
+    higher:t("三種權重下，有提示組的負擔分都較高。","Higher scores with a prompt for all three profiles."),
+    lower:t("三種權重下，有提示組的負擔分都較低。","Lower scores with a prompt for all three profiles.")
+  }[comparison.stability];
   const contrast=useMemo(()=>effortContrast(sample?.rows??[],signalFields[index]),[sample,index]);
   const rating=index===3||index===4;
   const groups=result.groups;
   const shown=[t("未展示","Not shown"),t("已展示","Shown")];
-  const complete=groups.every(g=>g.ready);
+
   return <div className="be">
     <div className="be-sheet">
       <div className="be-heading"><h3>{t("操作和感受，怎樣量度？","How do we measure behavior and effort?")}</h3>
@@ -74,7 +85,12 @@ export function Factors(props:Props){
     {props.mcdaEnabled!==false && <div className="be-sheet">
       <div className="be-heading"><div><h3>{t("有提示和沒提示，填單負擔差多少？","How does form burden vary by prompt display?")}</h3>
       <span>{t("多準則分析 MCDA · 越低表示負擔越小","MCDA · Lower means less burden")}</span></div>
-</div>
+      </div>
+      <div className="be-sensitivity" role="group" aria-label={t("填單負擔權重","Burden weights")}>
+        {comparison.profiles.map((p,i)=><button type="button" key={p.profile} onClick={()=>chooseFocus(i)} aria-pressed={focus===i}>
+          {names[i]}{p.delta!==null&&<b>{p.delta>=0.05?"+":""}{(Math.abs(p.delta)<0.05?0:p.delta).toFixed(1)}</b>}
+        </button>)}
+      </div>
       <div className="be-key">{[t("曾受阻","Blocked"),t("曾重填","Refilled"),t("填單費力","Effort"),t("當下疲勞","Fatigue")].map((label,i)=>
         <span key={i}><i className={"be-c"+i}/>{label} {result.weights[i]}%</span>)}</div>
       {groups.map((g,i)=><div key={i} className="be-group">
@@ -83,12 +99,9 @@ export function Factors(props:Props){
         {g.raw&&<span>{t("受阻","Blocked")} {pct(g.raw[0],1)}　{t("重填","Refilled")} {pct(g.raw[1],1)}　{t("費力","Effort")} {fmt(g.raw[2])}/9　{t("疲勞","Fatigue")} {fmt(g.raw[3])}/7</span>}</div>
         <strong>{fmt(g.burden)}<small> /100</small></strong>
       </div>)}
-      <p>{!complete?t("每組至少 5 宗四項齊全、來自至少 2 位師傅才展示該組分數。","Each displayed score requires five complete orders from at least two technicians."):
-        groups.some(g=>!g.overlap)?t("兩組在相同工單條件下沒有重疊，不能判定提示有效。","No common support. The scores cannot establish prompt effectiveness."):t("僅描述組別差異，未控制其他因素。","Descriptive group comparison, without adjustment.")} {t("符合條件但展示不明","Unknown exposure")} {result.unknownExposure} · {t("不評分個人","No individual scores")}</p>
-      <p>{t("按受阻比例、重填比例和兩題自評加權。自評按量尺換算至 0–100，退回結果獨立驗證。","Weights combine blocked and refill rates with both ratings rescaled to 0–100. Returns are a separate outcome.")}</p>
-      <div className="be-foot"><button onClick={()=>navigate(18)}>{t("查閱統計依據","Inspect statistics")}</button>
-
-      <button className="primary" onClick={()=>navigate(17)}>{t("準備 AI 樣本","Prepare AI data")}</button></div>
+      <p>{reading} {t("分差為已展示減未展示，僅作描述。展示不明","Difference is shown minus not shown. Descriptive only. Unknown display")} {result.unknownExposure} {t("宗。","orders.")}</p>
+      {props.exportStudy && <div className="be-foot"><button type="button" disabled={props.exporting} onClick={props.exportStudy}>
+        {t("匯出鎖定研究資料 ZIP","Export frozen research ZIP")}</button></div>}
     </div>}
   </div>
 }

@@ -60,6 +60,8 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
   await page.getByTestId("research-tab-analysis").click();
   await expect(page.getByRole("button",{name:"近 7 天"})).toHaveAttribute("aria-pressed","true");
   await expect(page.getByTestId("handoff-evidence")).toContainText("首次退回率");
+  await expect(page.getByTestId("daily-effort")).toContainText("每日一題");
+  await expect(page.getByRole("group",{name:"交接改善權重"}).getByRole("button")).toHaveCount(3);
   await page.screenshot({path:"tmp/narrow-12.png",fullPage:true});
   await page.setViewportSize({width:1366,height:900});
   await page.getByTestId("research-tab-reports").click();
@@ -78,4 +80,38 @@ test('research navigation stays usable on a narrow screen', async ({page}) => {
   await expect(page).toHaveURL(/view=daily/);
   await expect(nav.getByRole('button',{name:'行為觀察',exact:true})).toHaveAttribute('aria-current','page');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+test('MCDA uses a single calendar, reports ties, reweights without another request and exports aggregates',async({page})=>{
+  let calls=0;
+  await page.route('**/api/v1/research/overview?*',async route=>{
+    const res=await route.fetch();
+    const data=await res.json();
+    calls++;
+    data.dataHealth.firstReview={passed:30,returned:20};
+    data.dataHealth.fieldEvidence={reviewed:50,returned:20,codedReturns:20,correctedOrders:15,
+      fields:[{key:"photos",returned:16,corrected:0},{key:"model",returned:4,corrected:12},{key:"phone",returned:2,corrected:3}]};
+    data.dataHealth.dailyEffort={responses:30,mean:3,days:Array.from({length:5},(_,i)=>({
+      day:"2026-12-0"+(i+1),n:6,mean:i+1,reviewed:10,returned:2*i,correctedOrders:5-i}))};
+    await route.fulfill({json:data});
+  });
+  await signIn(page,true,'93456789');
+  await page.getByTestId("research-tab-analysis").click();
+  const panel=page.getByTestId("field-priority");
+  await expect(panel.locator("li").first()).toContainText("設備型號");
+  const before=calls;
+  await panel.getByRole("button",{name:"重視退回"}).click();
+  await expect(panel.locator("li").first()).toContainText("現場相片");
+  await expect(panel.locator("li").first()).toContainText("24.0 分");
+  await expect(page.getByTestId('daily-effort')).toContainText("重視退回 · 5 天可對照");
+  expect(calls).toBe(before);
+  const download=page.waitForEvent('download');
+  await panel.getByRole('button',{name:/CSV/}).click();
+  const file=await (await download).path();
+  const csv=await (await import("node:fs/promises")).readFile(file!,"utf8");
+  expect(csv.trim().split("\n")).toHaveLength(10);
+  for(const width of [1320,320]){
+    await page.setViewportSize({width,height:840});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.screenshot({path:"tmp/mcda-"+width+".png",fullPage:true});
+  }
 });

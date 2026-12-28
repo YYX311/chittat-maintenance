@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {behaviorFactors, signalSummary, effortContrast} from "../lib/v1/behavior-factors.ts";
+import {behaviorFactors, behaviorSensitivity, signalSummary, effortContrast} from "../lib/v1/behavior-factors.ts";
 import {observe} from "../lib/v1/lab-data.ts";
 import {sections, sectionFor, views, viewUrl} from "../src/features/research-workbench/views.ts";
 
@@ -33,6 +33,48 @@ test("exposure and measurement gates keep missing, sparse, and unpaired observat
   assert.deepEqual(signalSummary(rows,"refillCount").values,[25,0,0,0]);
   assert.equal(signalSummary([],"effort").mean,null);
   assert.equal(signalSummary(rows,"postPromptEdits").valid,0);
+});
+test("sensitivity varies only weights and preserves the independent first-review outcome",()=>{
+  const unshown=group(false);
+  const sample={rows:[...unshown,...group(true,{refillCount:1,effort:1,fatigue:1}),...group(null)]};
+  const result=behaviorSensitivity(sample);
+  assert.equal(result.stability,"reversal");
+  assert.deepEqual(result.profiles.map(p=>[p.profile,p.delta]),[
+    ["balanced",-10],["interaction",20],["experience",-30],
+  ]);
+  for(const {delta,...p} of result.profiles) {
+    assert.deepEqual(p,behaviorFactors(sample,p.profile));
+    assert.equal(p.unknownExposure,5);
+  }
+  assert.deepEqual(behaviorSensitivity({rows:sample.rows.map(r=>({...r,returned:1-r.returned}))}),result);
+  for(const [effort,expected] of [[5,"tie"],[4,"lower"],[6,"higher"]])
+    assert.equal(behaviorSensitivity({rows:[...unshown,...group(true,{effort})]}).stability,expected);
+});
+test("sensitivity rejects non-worker aliases and does not interpret unmatched groups",()=>{
+  const invalid=[null,undefined,0,-1,1.5,"unknown",Infinity].map(workerCluster=>group(false,{workerCluster})[0]);
+  const sparse=behaviorSensitivity({rows:[...group(false,{workerCluster:1}),...invalid,...group(true)]});
+  assert.equal(sparse.stability,"insufficient");
+  for(const {groups,delta} of sparse.profiles){
+    assert.equal(groups[0].workers,1);
+    assert.equal(groups[0].missing,invalid.length);
+    assert.equal(groups[0].burden,null);
+    assert.equal(delta,null);
+  }
+  const disjoint=behaviorSensitivity({rows:[...group(false),...group(true,{effort:9,taskSeqToday:5})]});
+  assert.equal(disjoint.stability,"no-overlap");
+  assert.equal(disjoint.profiles[0].delta,15);
+  assert.equal(behaviorSensitivity({rows:[]}).stability,"insufficient");
+});
+test("display-precision ties are distinct from reversals and weak one-way differences",()=>{
+  function onePointDifference(perGroup){
+    const rows=[true,false].flatMap(shown=>Array.from({length:perGroup},(_,i)=>group(shown)[i%5]));
+    rows[0].effort+=1;
+    return behaviorSensitivity({rows});
+  }
+  assert.equal(onePointDifference(101).stability,"tie");
+  const mixed=onePointDifference(50);
+  assert.equal(mixed.stability,"mixed");
+  assert.ok(mixed.profiles.every(p=>p.delta>0)); // Raw values retained for replication.
 });
 test("self-report contrast requires measured actions and keeps non-response in denominators",()=>{
   const rows=[...group(true), ...group(false,{validationBlocks:0,effort:2}),...group(false,{effort:null}),...group(true,{validationBlocks:null})];

@@ -24,7 +24,8 @@ export async function officeIntakeMetrics(client: Queryable, from: string, to: s
     WHERE a.created_at>=b.lo AND a.created_at<b.hi AND c.source='worker' AND c.deleted_at IS NULL
       AND a.action IN ('submit','office-assignment')
       AND (NOT $3::boolean OR NOT (coalesce(c.data->>'isTest','')='true' OR coalesce(c.service_no,'') ILIKE 'TEST%'
-        OR coalesce(c.data->>'customer','') ILIKE '%[TEST]%' OR coalesce(c.data->>'notes','') ILIKE '%[TEST]%'))
+        OR concat_ws(' ', c.data->>'customer', c.data->>'notes', c.data->>'address')
+          ~* '(\\[TEST\\]|灰度測試|灰度测试|灰度實測|灰度实测)'))
   ), rounds AS (
     SELECT e.*, prior.action AS previous, decision.action AS outcome, decision.created_at AS outcome_at,
       claim.created_at AS claimed_at

@@ -114,3 +114,7 @@
  .handoff-results{margin:14px 0}
  .handoff-label h2{font-size:18px}
 }
+.be-sensitivity{display:flex;margin-top:16px;gap:6px;flex-wrap:wrap}
+.be .be-sensitivity button{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;min-height:44px;font-size:14px}
+.be .be-sensitivity button[aria-pressed=true]{background:#edf5ff;color:#075cbd;border-color:#669add}
+@media(max-width:600px){.be .be-sensitivity button{flex:1;padding:5px;gap:3px;min-width:68px}}

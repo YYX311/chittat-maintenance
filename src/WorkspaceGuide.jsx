@@ -51,14 +51,24 @@ export function WorkspaceGuide({account,t,onClose}) {
   </Sheet>;
 }
 
-export function SignOutSheet({t=(hk)=>hk, name="", warning="", busy=false, onClose, onConfirm}) {
+export function SignOutSheet({t=(hk)=>hk, name="", warning="", busy=false, onClose, onConfirm, invitation=null}) {
+  const [question] = useState(invitation);
+  const [effort, rate] = useState(null);
+  const prompt = question && invitation?.day===question.day && invitation?.workerId===question.workerId;
   const title=t("確定登出？","Sign out?");
   return <Sheet title={title} onClose={()=>{if(!busy)onClose();}}>
     <h2>{title}</h2>
     <p>{name && <strong>{name} · </strong>}{warning || t("再次使用此工作台時需要重新登入。","You will need to sign in again to use this workspace.")}</p>
+    {prompt && <fieldset className="ct-effort" disabled={busy}>
+      <legend>{t("今天填寫維修單有多費力？","How much effort did today's forms take?")}</legend>
+      <div>{[1,2,3,4,5].map(n=><button type="button" key={n} aria-pressed={effort===n}
+        aria-label={t(n+" 分",n+" out of 5")} onClick={()=>rate(effort===n ? null : n)}>{n}</button>)}</div>
+      <div><span>{t("很輕鬆","Very easy")}</span><span>{t("很費力","Very demanding")}</span></div>
+      <small>{t("自願填答，按日彙總。不選也可登出。","Optional daily summary. Sign out without choosing a score.")}</small>
+    </fieldset>}
     <footer>
       <button disabled={busy} type="button" onClick={onClose}>{t("取消","Cancel")}</button>
-      <button disabled={busy} type="button" className="ct-next" onClick={onConfirm}>{busy?t("登出中…","Signing out…"):t("確認登出","Confirm sign out")}</button>
+      <button disabled={busy} type="button" className="ct-next" onClick={()=>onConfirm(prompt ? {invitation:question, effort} : undefined)}>{busy?t("登出中…","Signing out…"):t("確認登出","Confirm sign out")}</button>
     </footer>
   </Sheet>;
 }

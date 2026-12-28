@@ -1,0 +1,65 @@
+import {test,expect} from "@playwright/test";
+
+test("one optional daily score at sign-out, cancel, deselect, skip, role checks and deduplication",async({page,request,baseURL})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:700});
+  const path="/api/v1/daily-effort";
+  expect((await request.get(path)).status()).toBe(401);
+  const auth=async(phone:string)=>{
+    const r=await request.post("/api/auth/sign-in/phone-number",{headers:{Origin:baseURL!},
+      data:{phoneNumber:"+852"+phone,password:process.env.E2E_PASSWORD}});
+    return {Origin:baseURL!, Authorization:"Bearer "+r.headers()["set-auth-token"]};
+  };
+  const office=await auth("92345678");
+  expect((await request.get(path,{headers:office})).status()).toBe(403);
+  const worker=await auth("91234567");
+  const read=async()=> (await request.get(path,{headers:worker})).json();
+  expect((await read()).answered).toBe(false);
+  await page.goto("/?screen=login&lang=zh-HK");
+  const dialog=page.getByRole("dialog");
+  const login=async(guide:boolean,ratingCheck=true)=>{
+    const ready=ratingCheck?page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==="GET"):null;
+    await page.getByLabel("公司已登記的手機號碼").fill("91234567");
+    await page.getByLabel("密碼",{exact:true}).fill(process.env.E2E_PASSWORD!);
+    await page.getByRole("button",{name:"登入",exact:true}).click();
+    if(guide) await dialog.getByText("跳過").click();
+    if(ready)expect((await ready).ok()).toBeTruthy();
+    await page.getByRole("navigation").getByRole("button",{name:"我的",exact:true}).click();
+  };
+  const open=()=>page.getByRole("button",{name:"登出／切換帳戶",exact:true}).click();
+  const confirm=()=>dialog.getByRole("button",{name:"確認登出",exact:true}).click();
+  const score=dialog.getByRole("button",{name:"4 分",exact:true});
+  await login(true);
+  await open();
+  await expect(dialog.locator("fieldset")).toHaveCount(1);
+  await expect(dialog.locator("fieldset button")).toHaveCount(5);
+  await score.click();
+  await expect(score).toHaveAttribute("aria-pressed","true");
+  await score.click();
+  await expect(score).toHaveAttribute("aria-pressed","false");
+  await score.click();
+  await dialog.getByText("取消").click();
+  expect((await read()).answered).toBe(false);
+  await open();
+  await expect(score).toHaveAttribute("aria-pressed","false");
+  await confirm();
+  await login(false,false);
+  await open();
+  await expect(dialog.locator("fieldset")).toHaveCount(0);
+  await confirm();
+  await expect(page.getByLabel("公司已登記的手機號碼")).toBeVisible();
+  expect((await read()).answered).toBe(false);
+  await page.evaluate(()=>{for(const k of Object.keys(localStorage))if(k.startsWith("ct-effort-signout-"))localStorage.removeItem(k);});
+  await login(false);
+  await open();
+  await score.click();
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.screenshot({path:"tmp/daily-rating-13.png"});
+  const posting=page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==="POST");
+  await confirm();
+  const res=await posting;
+  expect(res.ok()).toBeTruthy();
+  expect(res.request().postDataJSON().effort).toEqual(4);
+  await expect(page.getByLabel("公司已登記的手機號碼")).toBeVisible();
+  expect((await read()).answered).toBe(true);
+});

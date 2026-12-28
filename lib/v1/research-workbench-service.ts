@@ -1,4 +1,5 @@
 import { resolveResearchWindow } from "./research-periods";
+import { getDailyEffort } from "./daily-effort";
 import { officeIntakeMetrics, type OfficeIntakeMetrics } from "../office-intake-metrics";
 import type { Staff } from "../access";
 import type { Queryable } from "../case-service";
@@ -8,9 +9,10 @@ import {
   pseudonymizeIdV1,
   type ResearchAdminOptionsV1,
 } from "./research-events-service";
-import type {
-  ResearchSnapshotRefreshBodyV1,
-  ResearchWindowQueryV1,
+import {
+  RETURNABLE_FIELD_KEYS,
+  type ResearchSnapshotRefreshBodyV1,
+  type ResearchWindowQueryV1,
 } from "./schemas";
 
 // ============================================================================
@@ -39,6 +41,18 @@ export interface KpiMetricCardV1 {
 
 export interface ResearchDataHealthV1 {
   firstReview?: { passed:number; returned:number };
+  dailyEffort?: {
+    responses: number;
+    mean: number | null;
+    days: Array<{ day: string; n: number; mean: number; reviewed: number; returned: number; correctedOrders: number }>;
+  };
+  fieldEvidence?: {
+    reviewed: number;
+    returned: number;
+    codedReturns: number;
+    correctedOrders: number;
+    fields: Array<{ key: string; returned: number; corrected: number }>;
+  };
   officeCorrections?: number;
   stepTime?: Array<{role:string; activeMs:number; idleMs:number; hiddenMs:number; segments:number; legacy:number}>;
   telemetryCoverageRate: number | null;
@@ -244,6 +258,7 @@ export interface ResearchSnapshotRefreshOptionsV1 extends ResearchAdminOptionsV1
 // ============================================================================
 
 const DAY_MS = 86_400_000;
+const HK_OFFSET_MS = 8 * 3_600_000;
 const REFRESH_DEDUP_WINDOW_MS = 5 * 60 * 1000;
 const SHADOW_PROMOTION_MIN_CASES = 200;
 const SHADOW_PROMOTION_MAX_BRIER = 0.2;
@@ -306,9 +321,9 @@ function isTestCaseData(
   if (/^TEST/i.test(sNo)) return true;
   if (!data || typeof data !== "object") return false;
   if (data.isTest === true || data.isTest === "true") return true;
-  if (/\[TEST\]/i.test(String(data.customer ?? ""))) return true;
-  if (/\[TEST\]/i.test(String(data.notes ?? ""))) return true;
-  return false;
+  return [data.customer, data.notes, data.address].some(value =>
+    /\[TEST\]|灰度測試|灰度测试|灰度實測|灰度实测/i.test(String(value ?? "")),
+  );
 }
 
 function addDaysYmd(ymd: string, deltaDays: number): string {
@@ -695,6 +710,72 @@ interface OverviewEpisodeRecord {
   hasSurveyResponse: boolean;
 }
 
+type DailyReviewCounts = { reviewed: number; returned: number; correctedOrders: number };
+
+// A service revision is unique per case. Only the first review qualifies, and
+// several comments or line items on one field count once per original order.
+function initialFieldEvidence(
+  episodes: OverviewEpisodeRecord[],
+  returns: Map<string, string[]>,
+  corrections: Map<string, string[]>,
+) {
+  const byDay = new Map<string, DailyReviewCounts>();
+  const byField = new Map<string, { key: string; returned: number; corrected: number }>();
+  let reviewed = 0, returned = 0, codedReturns = 0, correctedOrders = 0;
+  for (const ep of episodes) {
+    if (ep.firstPass === null) continue;
+    const day = new Date(ep.submittedMs + HK_OFFSET_MS).toISOString().slice(0, 10);
+    const counts = byDay.get(day) ?? { reviewed: 0, returned: 0, correctedOrders: 0 };
+    byDay.set(day, counts);
+    counts.reviewed++;
+    reviewed++;
+    if (!ep.firstPass) {
+      counts.returned++;
+      returned++;
+    }
+    const fields = (ep.firstPass ? corrections : returns).get(ep.caseId);
+    if (!fields?.length) continue;
+    if (ep.firstPass) {
+      counts.correctedOrders++;
+      correctedOrders++;
+    } else codedReturns++;
+    for (const key of fields) {
+      const row = byField.get(key) ?? { key, returned: 0, corrected: 0 };
+      if (ep.firstPass) row.corrected++;
+      else row.returned++;
+      byField.set(key, row);
+    }
+  }
+  const fieldEvidence = {
+    reviewed, returned, codedReturns, correctedOrders,
+    fields: [...byField.values()].sort((a, b) => a.key.localeCompare(b.key)),
+  };
+  return { fieldEvidence, byDay };
+}
+
+// Compare independent daily aggregates only. Small groups contribute to the
+// response count but never to either the daily or the overall displayed mean.
+function summarizeDailyEffort(
+  ratings: Awaited<ReturnType<typeof getDailyEffort>>,
+  reviews: Map<string, DailyReviewCounts>,
+  now: Date,
+): NonNullable<ResearchDataHealthV1["dailyEffort"]> {
+  const today = new Date(now.getTime() + HK_OFFSET_MS).toISOString().slice(0, 10);
+  let responses = 0, visible = 0, total = 0;
+  const days = [];
+  for (const { day, n, sum } of ratings) {
+    if (day > today) continue;
+    responses += n;
+    // A changing same-day mean would reveal each new answer by subtraction.
+    if (n < 3 || day === today) continue;
+    visible += n;
+    total += sum;
+    const counts = reviews.get(day) ?? { reviewed: 0, returned: 0, correctedOrders: 0 };
+    days.push({ day, n, mean: round2(sum / n), ...counts });
+  }
+  return { responses, mean: visible ? round2(total / visible) : null, days };
+}
+
 export async function getResearchOverviewV1(
   client: Queryable,
   staff: Staff,
@@ -770,23 +851,31 @@ export async function getResearchOverviewV1(
     WHERE e.event_type='telemetry.form.stepLeave' AND c.deleted_at IS NULL
       AND e.occurred_at >= $1::timestamptz AND e.occurred_at < $2::timestamptz
       AND (NOT $3::boolean OR NOT (coalesce(c.data->>'isTest','')='true' OR coalesce(c.service_no,'') ILIKE 'TEST%'
-        OR coalesce(c.data->>'customer','') ILIKE '%[TEST]%' OR coalesce(c.data->>'notes','') ILIKE '%[TEST]%'))
+        OR concat_ws(' ', c.data->>'customer', c.data->>'notes', c.data->>'address')
+          ~* '(\\[TEST\\]|灰度測試|灰度测试|灰度實測|灰度实测)'))
     GROUP BY 1`,[new Date(rangeStartMs).toISOString(),rangeEndExclusiveIso,query.excludeTest]);
   const stepTimingCaseIds = new Set<string>();
   const surveyCaseIds = new Set<string>();
   const correctionsByField = new Map<string, number>();
+  const initialReturnFields = new Map<string, string[]>();
+  const initialCorrectionFields = new Map<string, string[]>();
   let totalCurrentCorrections = 0;
 
   if (caseIds.length > 0) {
     const feedbackRes = await client.query(
-      `SELECT case_id, submission_round, count(*)::int AS n
+      `SELECT case_id, submission_round, count(*)::int AS n,
+              array_agg(DISTINCT field_key) FILTER (
+                WHERE submission_round = 1 AND created_at >= $3::timestamptz
+                  AND field_key = ANY($4::text[])
+              ) AS initial_fields
        FROM case_feedback_items
        WHERE case_id = ANY($1::text[])
          AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz)
        GROUP BY case_id, submission_round`,
-      [caseIds, window.endIso],
+      [caseIds, window.endIso, window.startIso, RETURNABLE_FIELD_KEYS],
     );
     for (const row of feedbackRes.rows) {
+      if (row.initial_fields?.length) initialReturnFields.set(String(row.case_id), row.initial_fields);
       if (Number(row.n ?? 0) > 0) {
         returnedRounds.add(`${String(row.case_id)}:${Number(row.submission_round)}`);
       }
@@ -871,19 +960,29 @@ export async function getResearchOverviewV1(
     }
 
     const triplesRes = await client.query(
-      `SELECT field_key, count(*)::int AS n
+      `SELECT field_key, count(*)::int AS n,
+              array_agg(DISTINCT case_id) FILTER (
+                WHERE service_revision = 0 AND confirmation_revision = 0
+                  AND field_key = ANY($4::text[])
+              ) AS initial_cases
        FROM case_correction_triples
        WHERE case_id = ANY($1::text[])
          AND corrected_at >= $2::timestamptz
          AND corrected_at < $3::timestamptz
        GROUP BY field_key
        ORDER BY n DESC, field_key ASC`,
-      [caseIds, new Date(rangeStartMs).toISOString(), rangeEndExclusiveIso],
+      [caseIds, window.startIso, rangeEndExclusiveIso, RETURNABLE_FIELD_KEYS],
     );
     for (const row of triplesRes.rows) {
       const cnt = Number(row.n ?? 0);
-      correctionsByField.set(String(row.field_key), cnt);
       totalCurrentCorrections += cnt;
+      if (!RETURNABLE_FIELD_KEYS.includes(row.field_key)) continue;
+      correctionsByField.set(row.field_key, cnt);
+      for (const id of row.initial_cases ?? []) {
+        const fields = initialCorrectionFields.get(id) ?? [];
+        fields.push(row.field_key);
+        initialCorrectionFields.set(id, fields);
+      }
     }
   }
 
@@ -986,6 +1085,14 @@ export async function getResearchOverviewV1(
     return { n, value: n ? round4(reviewed.filter(e => e.firstPass).length / n) : null };
   };
   const firstReviews = calcFpy(currentEpisodes);
+  const { fieldEvidence, byDay } = initialFieldEvidence(currentEpisodes, initialReturnFields, initialCorrectionFields);
+  // A legacy research period can split a calendar day. Never expose a
+  // partial-day group or assign a whole day's answers to a partial period.
+  const fullDayStart = Math.ceil((window.start + HK_OFFSET_MS) / DAY_MS) * DAY_MS - HK_OFFSET_MS;
+  const fullDayEnd = Math.floor((window.end + HK_OFFSET_MS) / DAY_MS) * DAY_MS - HK_OFFSET_MS;
+  const dailyEffort = summarizeDailyEffort(fullDayStart < fullDayEnd
+    ? await getDailyEffort(client, new Date(fullDayStart).toISOString(), new Date(fullDayEnd).toISOString())
+    : [], byDay, now);
 
   const calcSubmitToConfirm = (eps: OverviewEpisodeRecord[]): { val: number | null; n: number } => {
     const vals = eps
@@ -1100,7 +1207,7 @@ export async function getResearchOverviewV1(
     });
   }
 
-  if (totalCurrentCorrections > 0) {
+  if (correctionsByField.size > 0) {
     const topFieldEntry = [...correctionsByField.entries()][0];
     weeklyInsights.push({
       id: "insight-in-place",
@@ -1131,9 +1238,11 @@ export async function getResearchOverviewV1(
     rangeTo: query.to,
     computedAt: now.toISOString(),
     dataHealth: {
+      dailyEffort,
+      fieldEvidence,
       firstReview: {
-        passed: currentEpisodes.filter(ep => ep.firstPass === true).length,
-        returned: currentEpisodes.filter(ep => ep.firstPass === false).length,
+        passed: fieldEvidence.reviewed - fieldEvidence.returned,
+        returned: fieldEvidence.returned,
       },
       officeCorrections: totalCurrentCorrections,
       stepTime: timeResult.rows as ResearchDataHealthV1["stepTime"],

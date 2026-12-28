@@ -811,7 +811,7 @@ async function buildOcel2PayloadV1(
        c.data AS case_data
      FROM v_ocel2_events e
      LEFT JOIN cases c ON c.id = e.case_id
-     WHERE e.time >= $1::timestamptz
+     WHERE e.type <> 'worker.dailyEffort' AND e.time >= $1::timestamptz
        AND e.time < $2::timestamptz
      ORDER BY e.time ASC, e.id ASC`,
     [rangeStartIso, rangeEndExclusiveIso],
